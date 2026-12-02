@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Segaris" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#e0dfd0</item>
+        <item name="android:colorAccent">#427c77</item>
+        <item name="android:statusBarColor">#e0dfd0</item>
+        <item name="android:navigationBarColor">#e0dfd0</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="icon_background">#e0e8dc</color>
+</resources>

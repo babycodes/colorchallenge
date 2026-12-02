@@ -14,6 +14,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test Segaris puzzle and progress
+        run: node --test test/line-engine.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,6 +31,6 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: kroma-klub-debug
+          name: super-game-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
