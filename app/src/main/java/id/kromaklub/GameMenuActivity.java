@@ -5,7 +5,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -55,15 +54,9 @@ public final class GameMenuActivity extends ComponentActivity {
 
         ImageView dots = new ImageView(this);
         dots.setImageResource(R.drawable.ic_segaris);
-        boolean supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
-        View line = gameCard("Segaris", supported ? "Hubungkan semua titik dalam satu garis."
-                : "Memerlukan Android 8 atau lebih baru.",
-            0xFFDAE7DB, dots);
+        View line = gameCard("Segaris", "Hubungkan semua titik dalam satu garis.", 0xFFDAE7DB, dots);
         line.setId(R.id.choose_segaris);
-        line.setEnabled(supported);
-        if (supported) {
-            line.setOnClickListener(view -> startActivity(new Intent(this, id.babycodes.segaris.MainActivity.class)));
-        }
+        line.setOnClickListener(view -> startActivity(new Intent(this, id.babycodes.segaris.MainActivity.class)));
         addGame(games, line);
         scroll.addView(games);
         setContentView(scroll);

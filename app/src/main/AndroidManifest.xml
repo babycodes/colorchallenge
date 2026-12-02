@@ -29,7 +29,6 @@
             android:name="id.babycodes.segaris.MainActivity"
             android:label="Segaris"
             android:theme="@style/Theme.Segaris"
-            android:configChanges="orientation|screenSize|keyboardHidden"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

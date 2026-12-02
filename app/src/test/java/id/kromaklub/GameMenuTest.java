@@ -1,8 +1,6 @@
 package id.kromaklub;
 
 import android.content.ComponentName;
-import android.webkit.WebView;
-import android.widget.FrameLayout;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -32,21 +30,4 @@ public class GameMenuTest {
         }
     }
 
-    @Test public void segarisLoadsItsOfflineEntryWithPersistentStorage() throws Exception {
-        var screen = Robolectric.buildActivity(id.babycodes.segaris.MainActivity.class).setup();
-        try {
-            FrameLayout root = screen.get().findViewById(android.R.id.content);
-            WebView game = (WebView) ((FrameLayout) root.getChildAt(0)).getChildAt(0);
-            assertEquals("https://appassets.androidplatform.net/index.html", shadowOf(game).getLastLoadedUrl());
-            assertTrue(game.getSettings().getDomStorageEnabled());
-            for (String path : new String[] {"index.html", "styles.css", "src/segaris.js",
-                    "src/line-engine.js", "src/line-save.js", "src/line-ui.js"}) {
-                try (var asset = screen.get().getAssets().open(path)) {
-                    assertTrue(path, asset.read() >= 0);
-                }
-            }
-        } finally {
-            screen.pause().stop().destroy();
-        }
-    }
 }

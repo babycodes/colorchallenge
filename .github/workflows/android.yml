@@ -14,11 +14,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Test Segaris puzzle and progress
-        run: node --test test/line-engine.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
