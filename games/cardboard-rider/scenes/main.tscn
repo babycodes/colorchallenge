@@ -39,23 +39,39 @@ texture = ExtResource("10_mid")
 
 [node name="Shard1" parent="." instance=ExtResource("4_shard")]
 position = Vector2(360, 600)
+pickup_id = "shard_360_600"
 
 [node name="Shard2" parent="." instance=ExtResource("4_shard")]
 position = Vector2(700, 544)
+pickup_id = "shard_700_544"
 
 [node name="Shard3" parent="." instance=ExtResource("4_shard")]
 position = Vector2(1310, 590)
+pickup_id = "shard_1310_590"
 
 [node name="Shard4" parent="." instance=ExtResource("4_shard")]
 position = Vector2(2200, 400)
+pickup_id = "shard_2200_400"
+
+[node name="Shard5" parent="." instance=ExtResource("4_shard")]
+position = Vector2(2948, 544)
+pickup_id = "boot_right_yard"
 
 [node name="Workbench" parent="." instance=ExtResource("5_bench")]
 position = Vector2(1400, 640)
+
+[node name="FinalWorkbench" parent="." instance=ExtResource("5_bench")]
+position = Vector2(3100, 640)
 
 [node name="BoxBot" parent="." instance=ExtResource("3_bot")]
 position = Vector2(1700, 640)
 patrol_left = 1520.0
 patrol_right = 1880.0
+
+[node name="FinalBoxBot" parent="." instance=ExtResource("3_bot")]
+position = Vector2(3450, 640)
+patrol_left = 3330.0
+patrol_right = 3520.0
 
 [node name="Checkpoint" parent="." instance=ExtResource("6_checkpoint")]
 position = Vector2(2380, 640)

@@ -1,5 +1,5 @@
 extends Area2D
-## Crafting bench: interact to spend a shard threshold and raise armor_stage.
+## The power core activates when the five distinct parts are present.
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -13,49 +13,32 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 	hud = get_tree().get_first_node_in_group("hud")
 	base_modulate = sprite.modulate
-	Game.stage_changed.connect(func(_stage: int) -> void: _refresh())
+	Game.suit_changed.connect(_refresh)
+	_refresh()
 
 
 func _process(_delta: float) -> void:
 	if player_inside == null:
 		return
-	if _bench_limit_reached():
-		_show_prompt("[E] Kostum sudah dirakit")
-	elif Game.can_advance():
-		_show_prompt("[E] Rakit kostum")
+	if Game.suit_ready:
+		_show_prompt("J jurus · U ganti elemen")
+	elif Game.part_count() == 5:
+		_show_prompt("[E] Aktifkan kostum")
 	else:
-		_show_prompt("[E] Butuh %d serpihan (%d/%d)" % [
-			Game.next_threshold(), Game.shards, Game.next_threshold()])
-	if Input.is_action_just_pressed("interact"):
-		_interact()
-
-
-func _interact() -> void:
-	if _bench_limit_reached():
-		Game.message_requested.emit("Kostum sudah lengkap untuk tahap ini")
-		return
-	if not Game.can_advance():
-		Game.message_requested.emit("Serpihan belum cukup: %d/%d" % [Game.shards, Game.next_threshold()])
-		return
-	Game.advance_stage()
-	Sfx.play("unlock", -4.0)
-	if is_instance_valid(player_inside) and player_inside.has_method("play_unlock"):
+		_show_prompt("Kumpulkan dua tangan, dua kaki, dan helm (%d/5)" % Game.part_count())
+	if Input.is_action_just_pressed("interact") and Game.assemble_suit():
+		Sfx.play("unlock", -4.0)
 		player_inside.play_unlock()
-	_refresh()
-
-
-func _bench_limit_reached() -> bool:
-	return Game.armor_stage >= Game.MAX_STAGE or (Game.level == 1 and Game.armor_stage >= 1)
 
 
 func _refresh() -> void:
 	if sprite:
-		sprite.modulate = Color(1.25, 1.15, 0.8, 1.0) if Game.can_advance() else base_modulate
+		sprite.modulate = Color(1.25, 1.15, 0.8, 1.0) if not Game.suit_ready and Game.part_count() == 5 else base_modulate
 
 
 func _show_prompt(text: String) -> void:
 	if hud and hud.has_method("show_prompt"):
-		hud.show_prompt(text.trim_prefix("[E] ") if OS.has_feature("android") else text)
+		hud.show_prompt(text)
 
 
 func _on_body_entered(body: Node2D) -> void:

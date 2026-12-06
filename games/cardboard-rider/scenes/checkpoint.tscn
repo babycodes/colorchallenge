@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/level/props/checkpoint.png" id="2_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_checkpoint"]
-size = Vector2(76, 110)
+size = Vector2(120, 620)
 
 [node name="Checkpoint" type="Area2D"]
 collision_layer = 0
@@ -16,5 +16,5 @@ position = Vector2(0, -48)
 texture = ExtResource("2_tex")
 
 [node name="Shape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -55)
+position = Vector2(0, -310)
 shape = SubResource("RectangleShape2D_checkpoint")

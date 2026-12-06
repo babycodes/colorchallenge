@@ -4,13 +4,13 @@ Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge
 
 ## Cardboard Rider
 
-Mainkan platformer dalam posisi layar mendatar. Joystick kiri menggerakkan pemain dan bisa diarahkan ke atas atau bawah di dekat tangga. Tombol bulat kanan memakai ikon untuk lompat, serang, skill aktif, dan ultimate. Ikon kardus muncul di dekat meja rakit.
+Mainkan kampanye Cardboard Rider dalam posisi layar mendatar. Arahkan joystick kiri untuk bergerak, menunduk, atau memanjat. Kumpulkan kelima bagian kostum dan gunakan ikon kardus di meja rakit untuk membuka jurus. Aksi yang tersedia ditampilkan di sisi kanan.
 
-Ketuk ikon hijau untuk memakai skill aktif. Tahan ikon itu, geser ke logo **Terjang**, **Hantam**, atau **Tameng**, lalu lepas untuk memasangnya. Lepas di tengah untuk membatalkan. Ultimate menyerang Box Bot di sekitar pemain. Lingkaran di tombol menunjukkan waktu tunggu sebelum aksi bisa dipakai lagi. Pilihan skill tersimpan di perangkat.
+Tahan ikon jurus, geser ke ikon **Api, Es, Angin, Portal, Naga, atau Cahaya**, lalu lepas untuk mengganti elemen. Ketuk singkat untuk memakai jurus elemen aktif. Saat memakai Portal, tahan ikon skill tambahan untuk memilih Menghilang, Void, atau Rubah Api Biru. Lepas di tengah untuk membatalkan. Ultimate Portal dan Naga memakai stack masing-masing.
 
-Level pertama memakai rute asli. Rute berikutnya memvariasikan celah, peti, posisi checkpoint, dan patroli hingga level 1.000. Level, checkpoint, serpihan, dan tahap kostum tersimpan di perangkat. Setelah keluar lewat pintu, pilih **Lanjut level**.
+Level 1–100 menggunakan kampanye asli, termasuk Tambang Karton di level 61–70. Level 101–1.000 menambah rute dengan generator dan area kampanye. Pembaruan dari Super Game 2.3.1 membawa nomor level Cardboard Rider ke peta baru dan memulai pemain di awal level tersebut.
 
-Mesin, animasi, dan aset game berasal dari [Cardboard Rider f1ff81c](https://github.com/babycodes/cardboard-rider/tree/f1ff81cf841bf586349505527e7b51835550e7b1).
+Dasar versi ini adalah [Cardboard Rider campaign 3c34e3f](https://github.com/babycodes/cardboard-rider/tree/3c34e3fdbde153aad76c913fd49c4fe41096b091).
 
 ## Segaris
 

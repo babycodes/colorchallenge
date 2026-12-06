@@ -20,7 +20,7 @@ func _ready() -> void:
 
 
 func play(sound: String, volume_db := -8.0) -> void:
-	if DisplayServer.get_name() == "headless" or not _streams.has(sound):
+	if not _streams.has(sound):
 		return
 	var player := AudioStreamPlayer.new()
 	player.stream = _streams[sound]

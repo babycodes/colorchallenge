@@ -1,11 +1,13 @@
 ; Engine configuration file.
-; Kardus Adventure — 2D vertical slice.
+; Cardboard Rider — 2D vertical slice.
 
 config_version=5
 
 [application]
 
-config/name="Kardus Adventure"
+config/name="Cardboard Rider"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Kardus Adventure"
 config/description="Platformer 2D: anak, serpihan kardus, dan kostum imajinasi."
 config/quit_on_go_back=false
 run/main_scene="res://scenes/main.tscn"

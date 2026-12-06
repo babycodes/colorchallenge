@@ -1,9 +1,12 @@
 extends CharacterBody2D
 ## Patrolling cardboard robot. Jump on it to flatten it; touching it hurts.
 
+const Status := preload("res://scripts/element_status.gd")
+
 const GRAVITY := 1500.0
 const SPEED := 95.0
 const SPRITE_SCALE := 0.5
+const MAX_HEALTH := 2
 
 const FRAMES := {
 	"idle": [1, 7, 13, 19, 25],
@@ -18,10 +21,14 @@ const FRAMES := {
 
 var direction := -1.0
 var defeated := false
+var status := Status.new()
+var health := MAX_HEALTH
+var hit_flash := 0.0
 
 
 func _ready() -> void:
 	add_to_group("enemy")
+	status.configure(false)
 	sprite.sprite_frames = _build_frames()
 	sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 	sprite.position = Vector2(0, -218.0 * SPRITE_SCALE)
@@ -47,8 +54,13 @@ func _build_frames() -> SpriteFrames:
 func _physics_process(delta: float) -> void:
 	if defeated:
 		return
+	status.tick(delta)
+	hit_flash = maxf(0.0, hit_flash - delta)
+	sprite.modulate = Color("#81e4ff") if status.frozen > 0.0 else (Color("#cde8f6") if status.frost > 0 else (Color("#ffbdb2") if hit_flash > 0.0 else Color.WHITE))
+	sprite.speed_scale = 0.0 if status.frozen > 0.0 else 1.0
 	velocity.y = minf(velocity.y + GRAVITY * delta, 950.0)
-	velocity.x = direction * SPEED
+	var patrol := 0.0 if status.frozen > 0.0 else direction * SPEED * (.45 if status.slow > 0.0 else 1.0)
+	velocity.x = patrol + status.push
 
 	if global_position.x <= patrol_left:
 		direction = 1.0
@@ -57,6 +69,7 @@ func _physics_process(delta: float) -> void:
 
 	sprite.flip_h = direction < 0.0
 	move_and_slide()
+	queue_redraw()
 
 
 func _on_hitbox_body_entered(body: Node2D) -> void:
@@ -65,18 +78,39 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 	var from_above: bool = body.global_position.y < global_position.y - 40.0 and body.velocity.y > 80.0
 	if from_above:
 		_defeat(body)
-	else:
+	elif status.frozen <= 0.0:
 		body.take_damage(global_position)
 
 
-func hit_by_attack() -> void:
-	_defeat(null)
-
-
-func _defeat(player: Node2D) -> void:
+func take_element_hit(element: int, wind := Status.Wind.GUST, travel_direction := 1) -> void:
 	if defeated:
 		return
+	var damage := status.strike(element, wind, travel_direction)
+	if damage <= 0:
+		return
+	health = maxi(0, health - damage)
+	hit_flash = .15
+	queue_redraw()
+	if health == 0:
+		_defeat(null)
+	else:
+		Sfx.play("hit", -8.0)
+
+
+func _draw() -> void:
+	if defeated:
+		return
+	for i in MAX_HEALTH:
+		var pip := Vector2((i - (MAX_HEALTH - 1) * .5) * 11.0, -173.0)
+		draw_circle(pip, 5.0, Color("#473344"), true, -1, true)
+		draw_circle(pip, 3.4, Color("#f9d68d") if i < health else Color("#7a6878"), true, -1, true)
+	status.paint_marks(self, -186.0)
+
+func _defeat(player: Node2D) -> void:
 	defeated = true
+	health = 0
+	queue_redraw()
+	$Collision.set_deferred("disabled", true)
 	set_physics_process(false)
 	velocity = Vector2.ZERO
 	Sfx.play("hit", -4.0)

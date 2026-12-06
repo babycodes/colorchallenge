@@ -14,21 +14,30 @@ static func draw(canvas: CanvasItem, icon: String, origin: Vector2, size: float,
 				Vector2(-.61, .1), Vector2(0, -.61), Vector2(.61, .1)])
 			_line(canvas, origin, size, color, [Vector2(0, -.55), Vector2(0, .48)])
 			_line(canvas, origin, size, color, [Vector2(-.49, .69), Vector2(.49, .69)])
-		"dash":
-			for offset in [-.36, .34]:
-				_line(canvas, origin, size, color, [Vector2(offset - .32, -.56),
-					Vector2(offset + .25, 0), Vector2(offset - .32, .56)])
-		"slam":
-			_line(canvas, origin, size, color, [Vector2(0, -.76), Vector2(0, .21)])
-			_line(canvas, origin, size, color, [
-				Vector2(-.42, -.11), Vector2(0, .28), Vector2(.42, -.11)])
-			_line(canvas, origin, size, color, [
-				Vector2(-.8, .54), Vector2(-.35, .4), Vector2(0, .68), Vector2(.35, .4), Vector2(.8, .54)])
-		"shield":
-			_line(canvas, origin, size, color, [Vector2(0, -.77), Vector2(.64, -.52),
-				Vector2(.51, .22), Vector2(0, .73), Vector2(-.51, .22),
-				Vector2(-.64, -.52), Vector2(0, -.77)])
-			_line(canvas, origin, size, color, [Vector2(-.26, -.04), Vector2(-.04, .21), Vector2(.3, -.19)])
+		"stealth":
+			canvas.draw_arc(origin, size * .62, 0, TAU, 24, color, size * .13, true)
+			_line(canvas, origin, size, color, [Vector2(-.74, .68), Vector2(.74, -.68)])
+		"void":
+			for ring in 3:
+				canvas.draw_arc(origin, size * (.25 + ring * .25), PI - ring, TAU - ring + 1.7,
+					26, color, size * .12, true)
+		"blue_fox":
+			_line(canvas, origin, size, color, [Vector2(-.72, -.72), Vector2(-.25, -.26),
+				Vector2(.25, -.26), Vector2(.72, -.72), Vector2(.61, .24), Vector2(0, .64),
+				Vector2(-.61, .24), Vector2(-.72, -.72)])
+		"pincer":
+			for direction in [-1.0, 1.0]:
+				_line(canvas, origin, size, color, [Vector2(direction * .72, -.62),
+					Vector2(direction * .32, -.12), Vector2(0, -.36)])
+				_line(canvas, origin, size, color, [Vector2(direction * .65, .55), Vector2(0, .2)])
+		"rain":
+			for offset in [-.45, 0.0, .45]:
+				_line(canvas, origin, size, color, [Vector2(offset, -.68), Vector2(offset, .48),
+					Vector2(offset + .17, .23)])
+		"cancel":
+			for direction in [-1.0, 1.0]:
+				_line(canvas, origin, size, color,
+					[Vector2(-.59, direction * .59), Vector2(.59, -direction * .59)])
 		"ultimate":
 			var burst := PackedVector2Array()
 			for index in 16:
