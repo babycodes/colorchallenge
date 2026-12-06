@@ -2,6 +2,7 @@ extends Control
 ## Touch controls and a hold-to-open, tap-to-select ability menu.
 
 const Suit := preload("res://scripts/cardboard_suit.gd")
+const Skills := preload("res://scripts/skill_catalog.gd")
 const ElementIcon := preload("res://scripts/element_icon.gd")
 const Glyphs := preload("res://scripts/control_glyphs.gd")
 const HOLD_TIME := 0.34
@@ -14,7 +15,6 @@ const INK := Color("#1e1813b8")
 const CREAM := Color("#fff0c8")
 const GOLD := Color("#efbb72")
 const MINT := Color("#a0dbca")
-const LILAC := Color("#e4afff")
 
 var pause_panel: ColorRect
 var player: Node
@@ -45,6 +45,7 @@ func _ready() -> void:
 	_build_pause()
 	Game.suit_changed.connect(queue_redraw)
 	Game.buffs_changed.connect(queue_redraw)
+	Game.loadout_changed.connect(queue_redraw)
 	resized.connect(queue_redraw)
 	_refresh()
 
@@ -63,7 +64,7 @@ func center(control: String) -> Vector2:
 
 
 func wheel_point(index: int) -> Vector2:
-	var count := Suit.ELEMENT_NAMES.size() if wheel_control == "skill" else _specials().size()
+	var count := Game.loadout.size() if wheel_control == "skill" else _specials().size()
 	var angle := lerpf(PI - 0.20, 1.5 * PI + 0.1, float(index) / maxi(1, count - 1))
 	var radius := WHEEL_RADIUS + 36.0 if wheel_control == "skill" else WHEEL_RADIUS
 	return center(wheel_control) + Vector2.from_angle(angle) * radius
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 			queue_redraw()
 	elif not wheel_control.is_empty() and wheel_control in fingers.values():
 		skill_time += delta
-		if skill_time >= HOLD_TIME and (wheel_control == "skill" or _specials().size() > 1):
+		if skill_time >= HOLD_TIME and (Game.loadout.size() > 1 if wheel_control == "skill" else _specials().size() > 1):
 			_open_wheel()
 	if selected_flash > 0.0:
 		selected_flash = maxf(0.0, selected_flash - delta)
@@ -157,7 +158,7 @@ func _available(control: String) -> bool:
 		"attack": return Game.suit_ready and (Game.element == Suit.LIGHT or player.dragon_form_timer > 0.0)
 		"skill": return Game.suit_ready
 		"special": return Game.suit_ready and not _specials().is_empty()
-		"ultimate": return Game.suit_ready and Game.element in [Suit.PORTAL, Suit.DRAGON]
+		"ultimate": return Game.suit_ready
 	return true
 
 
@@ -223,7 +224,7 @@ func _release(finger: int, point: Vector2, canceled: bool) -> void:
 			if wheel_open and not canceled and _available(wheel_control) \
 					and focused_skill >= 0 and focused_skill == _option_at(point):
 				if wheel_control == "skill":
-					Game.select_element(focused_skill)
+					Game.select_kit(Game.loadout[focused_skill])
 					selected_flash = 0.4
 				else:
 					_pulse(_specials()[focused_skill])
@@ -272,7 +273,7 @@ func _close_wheel() -> void:
 
 
 func _option_at(point: Vector2) -> int:
-	var count := Suit.ELEMENT_NAMES.size() if wheel_control == "skill" else _specials().size()
+	var count := Game.loadout.size() if wheel_control == "skill" else _specials().size()
 	var closest := WHEEL_OPTION_RADIUS + 4
 	var option := -1
 	for index in count:
@@ -316,10 +317,10 @@ func _draw() -> void:
 	if can_attack:
 		_draw_button("attack", "attack", GOLD)
 	if _available("skill"):
-		_draw_button("skill", "element", Suit.COLORS[Game.element])
+		_draw_button("skill", "element", Skills.color(Game.active_skill_id()))
 	if _available("ultimate"):
-		var ready := Game.can_use_ultimate() if Game.element == Suit.PORTAL else Game.can_use_dragon_ult()
-		_draw_button("ultimate", "ultimate", LILAC if ready else Color(LILAC, 0.43))
+		var tint: Color = Skills.color(Game.active_skill_id())
+		_draw_button("ultimate", "ultimate", tint if player.ultimate_ready() else Color(tint, 0.43))
 	if _available("special"):
 		_draw_button("special", _icon_for(_specials()[0]), MINT)
 	if can_craft:
@@ -353,7 +354,7 @@ func _draw_button(control: String, glyph: String, accent: Color) -> void:
 		radius *= 0.91
 	_disc(at, radius, accent)
 	if glyph == "element":
-		ElementIcon.draw_emblem(self, Game.element, at, 1.58)
+		ElementIcon.draw_kit(self, Game.active_skill_id(), at, 1.58)
 	else:
 		Glyphs.draw(self, glyph, at, radius * 0.49, accent)
 
@@ -367,14 +368,15 @@ func _icon_for(action: String) -> String:
 
 func _draw_wheel() -> void:
 	var origin := center(wheel_control)
-	var count := Suit.ELEMENT_NAMES.size() if wheel_control == "skill" else _specials().size()
+	var count := Game.loadout.size() if wheel_control == "skill" else _specials().size()
 	var radius := origin.distance_to(wheel_point(0))
 	draw_arc(origin, radius, PI - 0.20, 1.5 * PI + 0.1, 36, Color("#a0dbca78"), 3, true)
 	for index in count:
 		var spot := _visible_wheel_point(index)
 		var selected := index == focused_skill
-		var equipped := wheel_control == "skill" and index == Game.element
-		var color := MINT if selected or equipped else CREAM
+		var equipped: bool = wheel_control == "skill" and Game.loadout[index] == Game.active_skill_id()
+		var tint := Skills.color(Game.loadout[index]) if wheel_control == "skill" else CREAM
+		var color := MINT if selected or equipped else tint
 		var size := WHEEL_OPTION_RADIUS + 3.0 if selected else WHEEL_OPTION_RADIUS
 		if selected:
 			draw_line(origin, spot, Color("#a0dbca8a"), 3, true)
@@ -382,7 +384,7 @@ func _draw_wheel() -> void:
 		if equipped:
 			draw_arc(spot, size - 3, 0, TAU, 38, MINT, 2, true)
 		if wheel_control == "skill":
-			ElementIcon.draw_emblem(self, index, spot, 1.75)
+			ElementIcon.draw_kit(self, Game.loadout[index], spot, 1.75)
 		else:
 			Glyphs.draw(self, _icon_for(_specials()[index]), spot, 18, color)
 	_disc(origin, 26, MINT)
@@ -399,7 +401,9 @@ func _notification(what: int) -> void:
 	if not is_instance_valid(pause_panel):
 		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if Game.level_finished:
+		if is_instance_valid(hud.skill_library) and hud.skill_library.visible:
+			hud.skill_library.close()
+		elif Game.level_finished:
 			get_tree().quit()
 		elif get_tree().paused:
 			_resume()
@@ -439,6 +443,9 @@ func _build_pause() -> void:
 	stack.add_theme_constant_override("separation", 14)
 	center.add_child(stack)
 	stack.add_child(_button("Lanjut bermain", _resume))
+	stack.add_child(_button("Koleksi skill", func() -> void: hud.open_skill_library()))
+	if Game.campaign_finished:
+		stack.add_child(_button("Pilih level", func() -> void: hud.open_level_picker()))
 	var frame_rate := _button("", Game.toggle_frame_rate)
 	frame_rate.pressed.connect(func() -> void: frame_rate.text = _frame_rate_label())
 	frame_rate.text = _frame_rate_label()

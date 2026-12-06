@@ -117,7 +117,8 @@ func _run() -> void:
 	# Ultimate: five stacks banish every nearby regular enemy (Portal only).
 	game.element = Suit.FIRE
 	game.portal_stacks = 5
-	_check("ultimate needs the portal element", not player.use_ultimate())
+	_check("Fire ultimate does not consume Portal stacks", player.use_ultimate() and game.portal_stacks == 5)
+	await create_timer(.5).timeout
 	game.element = Suit.PORTAL
 	var summoned: Array = []
 	for i in 2:

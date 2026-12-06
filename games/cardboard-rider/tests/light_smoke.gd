@@ -87,8 +87,9 @@ func _run() -> void:
 	_check("M1 spear pierces the enemy in front",
 		not is_instance_valid(spear_foe) or spear_foe.health < spear_hp)
 
-	game.element = Suit.FIRE
-	for i in 5:
+	game.loadout.assign([0, 1, 2, 3, 5])
+	game.select_kit(Suit.FIRE)
+	for i in 4:
 		game.cycle_element()
 	_check("element cycle reaches Light", game.element == Suit.LIGHT)
 

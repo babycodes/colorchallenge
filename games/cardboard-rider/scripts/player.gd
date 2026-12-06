@@ -28,6 +28,8 @@ const SolarBeam := preload("res://scripts/solar_beam.gd")
 const VoidRain := preload("res://scripts/void_rain.gd")
 const LightSpear := preload("res://scripts/light_spear.gd")
 const SpearHeld := preload("res://scripts/light_spear_held.gd")
+const SkillCast := preload("res://scripts/skill_cast.gd")
+const Skills := preload("res://scripts/skill_catalog.gd")
 
 @onready var sprite: Node2D = $Sprite
 @onready var collider: CollisionShape2D = $Collision
@@ -43,6 +45,8 @@ var hurt_timer := 0.0
 var unlock_timer := 0.0
 var ladder_contacts: Array[Area2D] = []
 var power_cooldown := 0.0
+var ultimate_cooldown := 0.0
+var skill_guard := 0.0
 var cast_timer := 0.0
 var wind_used := false
 var next_wind: int = ElementStatus.Wind.GUST
@@ -137,6 +141,11 @@ func _physics_process(delta: float) -> void:
 	unlock_timer = maxf(0.0, unlock_timer - delta)
 	land_timer = maxf(0.0, land_timer - delta)
 	power_cooldown = maxf(0.0, power_cooldown - delta)
+	skill_guard = maxf(0.0, skill_guard - delta)
+	if ultimate_cooldown > 0.0:
+		ultimate_cooldown = maxf(0.0, ultimate_cooldown - delta)
+		if ultimate_cooldown == 0.0:
+			Game.buffs_changed.emit()
 	cast_timer = maxf(0.0, cast_timer - delta)
 	ladder_lock = maxf(0.0, ladder_lock - delta)
 	stealth_timer = maxf(0.0, stealth_timer - delta)
@@ -284,6 +293,8 @@ func _climb(delta: float) -> void:
 func try_power() -> bool:
 	if not Game.suit_ready or Game.level_finished or power_cooldown > 0.0 or state == State.CLIMBING or hurt_timer > 0.0 or unlock_timer > 0.0:
 		return false
+	if Game.active_skill_id() > Suit.LIGHT:
+		return _cast_kit(false)
 	if Game.element == Suit.PORTAL:
 		return _cast_portal()
 	if Game.element == Suit.DRAGON:
@@ -445,19 +456,24 @@ func use_stealth() -> bool:
 
 
 func use_ultimate() -> bool:
+	if Game.level_finished:
+		return false
 	if not Game.suit_ready:
 		Game.message_requested.emit("Ultimate butuh kostum")
 		return false
-	if Game.element == Suit.DRAGON:
+	var kit: int = Game.active_skill_id()
+	if kit == Suit.DRAGON:
 		if not Game.consume_dragon_ult():
 			Game.message_requested.emit("Naga Besar butuh %d stack naga (punya %d)" % [
 				Game.DRAGON_ULT_COST, Game.dragon_stacks])
 			return false
 		_enter_dragon_form()
 		return true
-	if Game.element != Suit.PORTAL:
-		Game.message_requested.emit("Ultimate khusus elemen Portal atau Naga (U)")
-		return false
+	if kit != Suit.PORTAL:
+		if ultimate_cooldown > 0.0:
+			Game.message_requested.emit("Ultimate siap dalam %d detik" % ceili(ultimate_cooldown))
+			return false
+		return _cast_kit(true)
 	if not Game.consume_ultimate():
 		Game.message_requested.emit("Stack belum cukup: %d/%d" % [Game.portal_stacks, Game.ULTIMATE_COST])
 		return false
@@ -466,6 +482,37 @@ func use_ultimate() -> bool:
 	portal.global_position = global_position
 	Sfx.play("unlock", -4.0)
 	Game.message_requested.emit("Ultimate Portal: musuh dibawa ke alam lain!")
+	return true
+
+
+func ultimate_ready() -> bool:
+	match Game.active_skill_id():
+		Suit.PORTAL: return Game.can_use_ultimate()
+		Suit.DRAGON: return Game.can_use_dragon_ult()
+	return ultimate_cooldown <= 0.0
+
+
+func _cast_kit(ultimate: bool) -> bool:
+	var id: int = Game.active_skill_id()
+	var pattern := Skills.pattern(id, ultimate)
+	var cast := SkillCast.new()
+	cast.kit = id
+	cast.ultimate = ultimate
+	cast.facing = facing
+	get_parent().add_child(cast)
+	cast.global_position = global_position - Vector2(0, 52)
+	if pattern == Skills.Pattern.GUARD:
+		skill_guard = 4.0 if ultimate else 1.5
+	elif pattern == Skills.Pattern.HALO:
+		Game.heal_player()
+	if ultimate:
+		ultimate_cooldown = 14.0
+		Game.buffs_changed.emit()
+		Game.message_requested.emit(Skills.ultimate_name(id))
+	else:
+		power_cooldown = 2.8 if pattern in [Skills.Pattern.GUARD, Skills.Pattern.HALO] else 0.72
+	cast_timer = 0.24
+	Sfx.play("unlock", -7.0 if ultimate else -16.0)
 	return true
 
 
@@ -571,6 +618,11 @@ func _blink() -> void:
 func take_damage(source_position: Vector2) -> void:
 	if invulnerable > 0.0 or unlock_timer > 0.0 or Game.level_finished or stealth_timer > 0.0:
 		return
+	if skill_guard > 0.0:
+		skill_guard = 0.0
+		invulnerable = 0.3
+		Game.message_requested.emit("Serangan tertahan!")
+		return
 	var had_armor := Game.armor > 0
 	var had_suit := Game.suit_ready
 	var remaining := Game.damage_player()
@@ -591,6 +643,7 @@ func take_damage(source_position: Vector2) -> void:
 
 func respawn(reset_hearts: bool) -> void:
 	_end_dragon_form()
+	skill_guard = 0.0
 	_set_crouch(false)
 	global_position = Game.checkpoint_pos
 	velocity = Vector2.ZERO

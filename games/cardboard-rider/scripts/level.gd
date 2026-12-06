@@ -5,6 +5,8 @@ const Enemy := preload("res://scripts/campaign_enemy.gd")
 const ArenaVisual := preload("res://scripts/boss_arena_visual.gd")
 const Scenery := preload("res://scripts/campaign_scenery.gd")
 const Suit := preload("res://scripts/cardboard_suit.gd")
+const Skills := preload("res://scripts/skill_catalog.gd")
+const ElementIcon := preload("res://scripts/element_icon.gd")
 const ShardScene := preload("res://scenes/shard.tscn")
 
 const RECOVERY_INTERVAL := 5.0
@@ -54,7 +56,7 @@ var was_recovering := false
 
 func _ready() -> void:
 	Game.transitioning = false
-	Game.level_finished = Game.campaign_finished
+	Game.level_finished = Game.campaign_finished and not Game.replay_mode
 	field = Campaign.chapter(Game.level_number)
 	if Game.level_number == 1:
 		_build_ground(GROUND_SEGMENTS)
@@ -65,7 +67,7 @@ func _ready() -> void:
 		_build_campaign()
 	_build_bounds()
 	$HUD.set_level_title(Game.level_number, Campaign.AREAS[field][0])
-	if Game.campaign_finished:
+	if Game.level_finished:
 		$HUD.show_complete()
 	var player := $Player
 	player.global_position = Game.checkpoint_pos
@@ -142,7 +144,7 @@ func _build_campaign() -> void:
 		enemy.status.blocked = entry.get("blocked", 0)
 		enemy.status.locked = entry.get("locked", false)
 		if enemy.kind == Campaign.boss_kind(Game.level_number):
-			if Game.campaign_finished:
+			if Game.level_finished:
 				enemy.free()
 				continue
 			boss = enemy
@@ -225,7 +227,32 @@ func _find_ground(x: float) -> Vector2:
 
 
 func _boss_defeated() -> void:
-	Game.message_requested.emit("Boss dikalahkan! Pintu keluar terbuka.")
+	var id: int = Game.award_boss_skill()
+	if id < 0:
+		Game.message_requested.emit("Boss dikalahkan! Pintu keluar terbuka.")
+		return
+	var crest := RewardCrest.new()
+	crest.kit = id
+	crest.position = to_local(boss.global_position) - Vector2(0, 80)
+	add_child(crest)
+
+
+class RewardCrest extends Node2D:
+	var kit := 0
+
+	func _ready() -> void:
+		z_index = 10
+		scale = Vector2.ONE * 0.4
+		var tween := create_tween().set_parallel()
+		tween.tween_property(self, "scale", Vector2.ONE, .35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(self, "position:y", position.y - 104.0, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_property(self, "modulate:a", 0.0, .38).set_delay(1.12)
+		tween.finished.connect(queue_free)
+
+	func _draw() -> void:
+		draw_circle(Vector2.ZERO, 43, Color(Skills.color(kit), .28), true, -1, true)
+		draw_circle(Vector2.ZERO, 38, Skills.color(kit), false, 2, true)
+		ElementIcon.draw_kit(self, kit, Vector2.ZERO, 2.35)
 
 
 func exit_lock_reason() -> String:
@@ -321,6 +348,12 @@ func _run_smoke_test() -> void:
 		failures += 1
 	await _wait_frames(40)
 
+	await _press("cycle_element")
+	if not _check("new game can only equip Fire", Game.loadout == [0] and Game.element == Suit.FIRE):
+		failures += 1
+	# Load the first three kits to exercise their combat in the tutorial arena.
+	Game.unlocked_kits.assign([0, 1, 2])
+	Game.loadout.assign([0, 1, 2])
 	bot.status.frost_limit = 1
 	await _press("cycle_element")
 	if not _check("ice selection", Game.element == Game.Suit.ICE):
@@ -331,9 +364,6 @@ func _run_smoke_test() -> void:
 	if not _check("first projectile damages and freezes Box Bot", is_instance_valid(bot) and bot.health == 1 and bot.status.frozen > 0.0):
 		failures += 1
 	await _wait_frames(10)
-	await _press("cycle_element")
-	await _press("cycle_element")
-	await _press("cycle_element")
 	await _press("cycle_element")
 	await _press("cycle_element")
 	await _press("element_power")

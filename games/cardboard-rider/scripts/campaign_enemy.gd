@@ -234,12 +234,12 @@ func attack_hint() -> String:
 	return ""
 
 
-func take_element_hit(element: int, wind := Status.Wind.GUST, travel_direction := 1) -> void:
+func take_element_hit(element: int, wind := Status.Wind.GUST, travel_direction := 1, bonus := 0) -> void:
 	if health <= 0 or invulnerability > 0.0:
 		return
 	var damage := status.strike(element, wind, travel_direction)
 	if damage > 0:
-		_hit(damage)
+		_hit(damage + bonus)
 	queue_redraw()
 
 

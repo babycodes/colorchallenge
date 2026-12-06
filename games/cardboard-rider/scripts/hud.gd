@@ -3,6 +3,8 @@ const Suit := preload("res://scripts/cardboard_suit.gd")
 
 const RiderIcons := preload("res://scripts/rider_hud_icons.gd")
 const ElementIcon := preload("res://scripts/element_icon.gd")
+const SkillLibrary := preload("res://scripts/skill_library.gd")
+const Skills := preload("res://scripts/skill_catalog.gd")
 
 var element_icon: Control
 var buff_label: Label
@@ -18,6 +20,8 @@ var complete_panel: Control
 var complete_title: Label
 var complete_subtitle: Label
 var continue_button: Button
+var replay_button: Button
+var skill_library: ColorRect
 var level_label: Label
 var touch_interact := false
 var mobile_controls: Control
@@ -34,12 +38,15 @@ func _ready() -> void:
 	Game.vitals_changed.connect(_on_vitals_changed)
 	Game.buffs_changed.connect(_on_buffs_changed)
 	Game.message_requested.connect(flash_message)
+	Game.skill_earned.connect(_show_skill_reward)
 	Game.confirm_requested.connect(show_confirm)
 	Game.confirm_cleared.connect(clear_confirm)
 	refresh()
 	if _uses_touch():
 		mobile_controls = preload("res://scripts/touch_controls.gd").new()
 		add_child(mobile_controls)
+	skill_library = SkillLibrary.new()
+	add_child(skill_library)
 
 
 func _uses_touch() -> bool:
@@ -131,7 +138,7 @@ func _build() -> void:
 	boss_label.hide()
 	boss_hint.hide()
 
-	hint_label = _label("A/D gerak · Space lompat · ↓ tunduk · W/S tangga · E rakit · J jurus · U elemen · K ultimate · C skil · F void · G rubah · V jepit · R respawn · F2 ulang", 15)
+	hint_label = _label("A/D gerak · Space lompat · ↓ tunduk · W/S tangga · E rakit · J jurus · U elemen · K ultimate · C skil · F void · G rubah · V jepit · B koleksi · R respawn · F2 ulang", 15)
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -42
 	hint_label.offset_bottom = -12
@@ -184,6 +191,18 @@ func _build() -> void:
 	complete_subtitle = _label("", 24)
 	complete_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column2.add_child(complete_subtitle)
+	replay_button = Button.new()
+	replay_button.text = "Pilih level"
+	replay_button.custom_minimum_size = Vector2(300, 62)
+	replay_button.add_theme_font_size_override("font_size", 25)
+	replay_button.pressed.connect(open_level_picker)
+	column2.add_child(replay_button)
+	var library_button := Button.new()
+	library_button.text = "Koleksi Skill"
+	library_button.custom_minimum_size = Vector2(300, 62)
+	library_button.add_theme_font_size_override("font_size", 23)
+	library_button.pressed.connect(open_skill_library)
+	column2.add_child(library_button)
 	if _uses_touch():
 		continue_button = Button.new()
 		continue_button.text = "Lanjut level"
@@ -236,6 +255,7 @@ func _on_suit_changed() -> void:
 	collection_icons.parts_mask = Game.part_mask()
 	collection_icons.queue_redraw()
 	element_icon.element = Game.element
+	element_icon.kit = Game.active_skill_id()
 	element_icon.enabled = Game.suit_ready
 	element_icon.queue_redraw()
 
@@ -262,6 +282,7 @@ func show_prompt(text: String) -> void:
 func flash_message(text: String) -> void:
 	if text.is_empty():
 		return
+	message_label.remove_theme_color_override("font_color")
 	message_label.text = text
 	message_label.modulate.a = 1.0
 	if message_tween and message_tween.is_valid():
@@ -281,16 +302,41 @@ func clear_confirm() -> void:
 
 
 func show_complete() -> void:
-	complete_title.text = "KAMPANYE SELESAI!" if Game.campaign_finished else "LEVEL %02d SELESAI!" % Game.level_number
-	if Game.campaign_finished:
-		complete_subtitle.text = "Kamu menyelesaikan %d level." % Game.Campaign.LEVEL_COUNT
+	var last: bool = Game.level_number == Game.Campaign.LEVEL_COUNT
+	complete_title.text = "KAMPANYE SELESAI!" if last else "LEVEL %02d SELESAI!" % Game.level_number
+	if last:
+		complete_subtitle.text = "Pilih level mana saja dan bawa koleksi skillmu."
 	elif _uses_touch():
 		complete_subtitle.text = ""
 	else:
 		complete_subtitle.text = "Tekan E untuk lanjut ke level %02d" % (Game.level_number + 1)
 	if is_instance_valid(continue_button):
-		continue_button.visible = not Game.campaign_finished
+		continue_button.visible = not last
+	replay_button.visible = Game.campaign_finished
 	complete_panel.visible = true
 	prompt_label.text = ""
 	message_label.modulate.a = 0.0
 	clear_confirm()
+
+
+func open_skill_library() -> void:
+	skill_library.open_collection()
+
+
+func open_level_picker() -> void:
+	skill_library.open_levels()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B:
+		get_viewport().set_input_as_handled()
+		open_skill_library()
+
+
+func _show_skill_reward(id: int) -> void:
+	flash_message("Paket skill masuk koleksi\n%s  +  %s" % [Skills.title(id), Skills.ultimate_name(id)])
+	message_tween.kill()
+	message_label.add_theme_color_override("font_color", Skills.color(id))
+	message_tween = create_tween()
+	message_tween.tween_interval(3.3)
+	message_tween.tween_property(message_label, "modulate:a", 0.0, .6)

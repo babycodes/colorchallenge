@@ -82,13 +82,13 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 		body.take_damage(global_position)
 
 
-func take_element_hit(element: int, wind := Status.Wind.GUST, travel_direction := 1) -> void:
+func take_element_hit(element: int, wind := Status.Wind.GUST, travel_direction := 1, bonus := 0) -> void:
 	if defeated:
 		return
 	var damage := status.strike(element, wind, travel_direction)
 	if damage <= 0:
 		return
-	health = maxi(0, health - damage)
+	health = maxi(0, health - damage - bonus)
 	hit_flash = .15
 	queue_redraw()
 	if health == 0:

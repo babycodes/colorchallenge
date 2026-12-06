@@ -6,7 +6,11 @@ Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge
 
 Mainkan kampanye Cardboard Rider dalam posisi layar mendatar. Sentuh di mana saja pada separuh kiri layar dan geser untuk bergerak, menunduk, atau memanjat. Joystick muncul di titik sentuhan dan hilang saat jari dilepas. Kumpulkan kelima bagian kostum dan gunakan ikon kardus di meja rakit untuk membuka jurus. Aksi yang tersedia ditampilkan di sisi kanan.
 
-Tahan lalu lepas ikon jurus untuk membuka menu. Ketuk ikon **Api, Es, Angin, Portal, Naga, atau Cahaya** untuk mengganti elemen. Ketuk singkat ikon jurus untuk memakai elemen aktif. Saat memakai Portal, tahan lalu lepas ikon skill tambahan dan ketuk salah satu pilihan **Menghilang, Void, atau Rubah Api Biru**. Ketuk area kosong di sisi kanan untuk menutup menu.
+Rakit kostum untuk memakai **Api** dan ultimate **Kobaran Raja**. Setiap boss di level 10, 20, sampai 1.000 memberi satu paket skill dan ultimate yang langsung masuk koleksi. Ada 100 hadiah boss di 10 keluarga warna, dengan variasi seperti tembakan kipas, perisai, pemulihan, dan zona serangan. Hadiah boss yang sama hanya masuk sekali.
+
+Buka **Jeda → Koleksi Skill** untuk melihat pasangan skill dan ultimate, memfilter menurut warna, dan mengurutkan menurut spesialisasi. Bawa satu sampai lima paket. Jika slot penuh, simpan satu paket ke koleksi sebelum membawa yang lain. Ketuk ikon jurus untuk memakai skill aktif dan ikon ultimate untuk pasangannya. Tahan lalu lepas ikon jurus untuk memilih paket lain yang dibawa. Ultimate Portal dan Naga tetap memakai stack.
+
+Setelah menyelesaikan level 1.000, buka **Pilih Level** dari layar tamat atau menu jeda untuk memainkan ulang level 1–1.000 dengan koleksi dan susunan skill yang tersimpan. Save lama mendapat hadiah dari boss yang levelnya sudah terlewati. Save yang sudah tamat langsung mendapat seluruh koleksi.
 
 Menu jeda menyediakan mode **Mulus · 60 FPS** dan **Hemat · 30 FPS**. Pilihan tersimpan di perangkat. Angka ini adalah target tampilan, sementara simulasi permainan berjalan pada 60 Hz di kedua mode.
 

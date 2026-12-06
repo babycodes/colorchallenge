@@ -1,6 +1,7 @@
 extends Node
 const Campaign := preload("res://scripts/campaign_layout.gd")
 const Suit := preload("res://scripts/cardboard_suit.gd")
+const Skills := preload("res://scripts/skill_catalog.gd")
 const PickupScript := preload("res://scripts/pickup.gd")
 
 signal shards_changed(total: int)
@@ -12,6 +13,8 @@ signal respawn_requested
 signal confirm_requested(text: String)
 signal confirm_cleared
 signal buffs_changed
+signal loadout_changed
+signal skill_earned(id: int)
 
 const DISPLAY_SETTINGS_PATH := "user://display.cfg"
 const SAVE_PATH := "user://save_kardus.json"
@@ -28,6 +31,9 @@ var collected_shards: Array[String] = []
 var suit_ready := false
 var recovery_mode := false
 var element := Suit.FIRE
+var active_kit := 0
+var unlocked_kits: Array[int] = [0]
+var loadout: Array[int] = [0]
 var half_hearts := MAX_HEARTS * 2
 var max_hearts := MAX_HEARTS
 var permanent_double := false
@@ -39,6 +45,7 @@ var checkpoint_pos := Vector2(220, 640)
 var level_finished := false
 var level_number := 1
 var campaign_finished := false
+var replay_mode := false
 var transitioning := false
 var preview_run := false
 var spawn_pos := Vector2(220, 640)
@@ -61,6 +68,7 @@ func _ready() -> void:
 	if preview.is_valid_int() and OS.get_environment("KARDUS_TEST") != "1":
 		preview_run = true
 		level_number = clampi(int(preview), 1, Campaign.LEVEL_COUNT)
+		_restore_skills({}, false)
 		if level_number > 1:
 			collected_shards.assign(Suit.PART_IDS.keys())
 			shards = collected_shards.size()
@@ -175,7 +183,7 @@ func collect_shard(id: String) -> bool:
 		armor = MAX_ARMOR
 		suit_changed.emit()
 		vitals_changed.emit(half_hearts, armor)
-		message_requested.emit("Kostum pulih! J untuk jurus, U untuk ganti elemen")
+		message_requested.emit("Kostum pulih! Skill dan ultimate siap dipakai.")
 	save_game()
 	return true
 
@@ -204,22 +212,69 @@ func assemble_suit() -> bool:
 	armor = MAX_ARMOR
 	suit_changed.emit()
 	vitals_changed.emit(half_hearts, armor)
-	message_requested.emit("Kostum lengkap! J untuk jurus, U untuk ganti elemen")
+	message_requested.emit("Kostum lengkap! Skill Api dan ultimate siap dipakai.")
 	save_game()
 	return true
 
 
 func cycle_element() -> void:
-	select_element((element + 1) % Suit.ELEMENT_NAMES.size())
+	if loadout.size() > 1:
+		select_kit(loadout[(loadout.find(active_kit) + 1) % loadout.size()])
 
 
-func select_element(target: int) -> void:
-	if not suit_ready or level_finished or target < 0 or target >= Suit.ELEMENT_NAMES.size() or target == element:
-		return
-	element = target
-	suit_changed.emit()
-	message_requested.emit("Jurus %s aktif" % Suit.ELEMENT_NAMES[element])
+func select_kit(id: int) -> bool:
+	if not loadout.has(id):
+		return false
+	if active_skill_id() == id and active_kit == id:
+		return true
+	_set_active_kit(id)
+	message_requested.emit("Jurus %s aktif" % Skills.title(id))
 	save_game()
+	return true
+
+
+func active_skill_id() -> int:
+	return active_kit if Skills.element(active_kit) == element else Skills.legacy_id(element)
+
+
+func set_kit_carried(id: int, carried: bool) -> bool:
+	if not unlocked_kits.has(id) or loadout.has(id) == carried:
+		return false
+	if carried:
+		if loadout.size() >= Skills.MAX_CARRIED:
+			return false
+		loadout.append(id)
+	else:
+		if loadout.size() <= 1:
+			return false
+		loadout.erase(id)
+		if active_kit == id:
+			_set_active_kit(loadout[0])
+	loadout_changed.emit()
+	save_game()
+	return true
+
+
+func award_boss_skill() -> int:
+	if level_number % 10 != 0:
+		return -1
+	var id := level_number / 10
+	if id < 1 or id > Skills.LAST_ID or unlocked_kits.has(id):
+		return -1
+	unlocked_kits.append(id)
+	unlocked_kits.sort()
+	if loadout.size() < Skills.MAX_CARRIED:
+		loadout.append(id)
+	loadout_changed.emit()
+	save_game()
+	skill_earned.emit(id)
+	return id
+
+
+func _set_active_kit(id: int) -> void:
+	active_kit = id
+	element = Skills.element(id)
+	suit_changed.emit()
 
 
 # ---------------------------------------------------------------------------
@@ -389,12 +444,33 @@ func finish_level() -> void:
 
 
 func advance_level() -> bool:
-	if transitioning or not level_finished or campaign_finished or level_number >= Campaign.LEVEL_COUNT:
+	if transitioning or not level_finished or level_number >= Campaign.LEVEL_COUNT:
 		return false
 	transitioning = true
 	level_number += 1
 	pending_confirm = ""
 	checkpoint_pos = spawn_pos
+	save_game()
+	get_tree().call_deferred("reload_current_scene")
+	return true
+
+
+func replay_level(target: int) -> bool:
+	if not campaign_finished or transitioning or target < 1 or target > Campaign.LEVEL_COUNT:
+		return false
+	transitioning = true
+	replay_mode = true
+	level_finished = false
+	level_number = target
+	pending_confirm = ""
+	checkpoint_pos = spawn_pos
+	if not suit_ready:
+		collected_shards.assign(Suit.PART_IDS.keys())
+		shards = collected_shards.size()
+		suit_ready = true
+		recovery_mode = false
+	reset_health()
+	get_tree().paused = false
 	save_game()
 	get_tree().call_deferred("reload_current_scene")
 	return true
@@ -416,6 +492,10 @@ func save_game() -> void:
 		"stacks": portal_stacks,
 		"dragon_stacks": dragon_stacks,
 		"element": element,
+		"active_skill": active_kit,
+		"unlocked_skills": unlocked_kits,
+		"loadout": loadout,
+		"replay_mode": replay_mode,
 		"level": level_number,
 		"campaign_finished": campaign_finished,
 		"layout_version": LAYOUT_VERSION,
@@ -458,17 +538,20 @@ func load_game() -> void:
 	portal_stacks = clampi(int(data.get("stacks", 0)), 0, MAX_STACKS)
 	dragon_stacks = clampi(int(data.get("dragon_stacks", 0)), 0, MAX_STACKS)
 	double_timer = 0.0
-	element = clampi(int(data.get("element", Suit.FIRE)), 0, Suit.ELEMENT_NAMES.size() - 1)
 	half_hearts = max_hearts * 2
 	armor = MAX_ARMOR if suit_ready else 0
 	level_number = clampi(int(data.get("level", 1)), 1, Campaign.LEVEL_COUNT)
 	var completed: bool = data.get("campaign_finished", false) == true
-	campaign_finished = level_number == Campaign.LEVEL_COUNT and completed
+	replay_mode = data.get("replay_mode", false) == true
+	campaign_finished = completed and (level_number == Campaign.LEVEL_COUNT or replay_mode)
+	replay_mode = replay_mode and campaign_finished
 	# Older campaigns stopped at either level 20 or 25.
-	if level_number in [20, 25] and completed:
+	if level_number in [20, 25] and completed and not replay_mode:
 		level_number += 1
 		checkpoint_pos = spawn_pos
+		_restore_skills(data, false)
 		return
+	_restore_skills(data, campaign_finished)
 	var saved_layout := int(data.get("layout_version", 1))
 	if (level_number > 1 and saved_layout < 2) or (Campaign.is_outpost(level_number) and saved_layout < LAYOUT_VERSION):
 		checkpoint_pos = spawn_pos
@@ -478,12 +561,51 @@ func load_game() -> void:
 		checkpoint_pos = Vector2(float(cp[0]), float(cp[1]))
 
 
+func _restore_skills(data: Dictionary, completed: bool) -> void:
+	var owned: Variant = data.get("unlocked_skills")
+	unlocked_kits.assign([0])
+	if owned is Array:
+		for value in owned:
+			if value is int or value is float:
+				var id := int(value)
+				if id >= 1 and id <= Skills.LAST_ID and not unlocked_kits.has(id):
+					unlocked_kits.append(id)
+	else:
+		# Saves from before boss rewards get credit for bosses they already passed.
+		var last := Skills.LAST_ID if completed else (level_number - 1) / 10
+		for id in range(1, last + 1):
+			unlocked_kits.append(id)
+	unlocked_kits.sort()
+	var selected := int(data.get("active_skill", Skills.legacy_id(int(data.get("element", Suit.FIRE)))))
+	var saved_loadout: Variant = data.get("loadout")
+	loadout.clear()
+	if saved_loadout is Array:
+		for value in saved_loadout:
+			if loadout.size() >= Skills.MAX_CARRIED:
+				break
+			if value is int or value is float:
+				var id := int(value)
+				if unlocked_kits.has(id) and not loadout.has(id):
+					loadout.append(id)
+	if loadout.is_empty():
+		if selected != 0 and unlocked_kits.has(selected):
+			loadout.append(selected)
+		for id in unlocked_kits:
+			if loadout.size() >= Skills.MAX_CARRIED:
+				break
+			if not loadout.has(id):
+				loadout.append(id)
+	_set_active_kit(selected if loadout.has(selected) else loadout[0])
+	loadout_changed.emit()
+
+
 func _migrate_super_game_prototype(data: Dictionary) -> void:
 	# The prototype used different maps and numbered armor. Carry the level,
 	# but spawn at the start of its campaign route and rebuild the costume state.
 	level_number = clampi(int(data.get("level", 1)), 1, Campaign.LEVEL_COUNT)
 	checkpoint_pos = spawn_pos
 	campaign_finished = false
+	replay_mode = false
 	level_finished = false
 	collected_shards.clear()
 	suit_ready = int(data.get("armor_stage", 0)) > 0
@@ -495,7 +617,7 @@ func _migrate_super_game_prototype(data: Dictionary) -> void:
 				collected_shards.append(piece)
 	shards = collected_shards.size()
 	recovery_mode = level_number > 1 and not suit_ready
-	element = Suit.FIRE
+	_restore_skills({}, false)
 	reset_health()
 	save_game()
 
@@ -510,9 +632,10 @@ func restart_run() -> void:
 	double_timer = 0.0
 	portal_stacks = 0
 	dragon_stacks = 0
-	element = Suit.FIRE
 	level_number = 1
 	campaign_finished = false
+	replay_mode = false
+	_restore_skills({}, false)
 	half_hearts = max_hearts * 2
 	armor = MAX_ARMOR if suit_ready else 0
 	checkpoint_pos = spawn_pos

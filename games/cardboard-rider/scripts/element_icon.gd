@@ -2,8 +2,10 @@ extends Control
 ## Small element emblem: flame, snowflake, or wind swirl.
 
 const Suit := preload("res://scripts/cardboard_suit.gd")
+const Skills := preload("res://scripts/skill_catalog.gd")
 
 var element := 0
+var kit := -1
 var enabled := true
 
 
@@ -14,13 +16,27 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_emblem(self, element, size * 0.5, 1.0, enabled)
+	if kit < 0:
+		draw_emblem(self, element, size * 0.5, 1.0, enabled)
+	else:
+		draw_kit(self, kit, size * 0.5, 1.0, enabled)
 
 
-static func draw_emblem(canvas: CanvasItem, element_id: int, origin: Vector2, scale_factor: float, active := true) -> void:
+static func draw_kit(canvas: CanvasItem, id: int, origin: Vector2, scale_factor: float, active := true) -> void:
+	draw_emblem(canvas, Skills.family(id), origin, scale_factor, active, Skills.color(id))
+	var tier := Skills.tier(id)
+	if tier > 0 and active:
+		var badge := origin + Vector2(9, 10) * scale_factor
+		var font_size := ceili(9.5 * scale_factor)
+		canvas.draw_circle(badge, 5.7 * scale_factor, Color("#28201a"), true, -1, true)
+		canvas.draw_string(ThemeDB.fallback_font, badge + Vector2(-2.6, 3.3) * scale_factor, str(tier),
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color("#fff6e0"))
+
+
+static func draw_emblem(canvas: CanvasItem, element_id: int, origin: Vector2, scale_factor: float, active := true, tint := Color.TRANSPARENT) -> void:
 	canvas.draw_set_transform(origin, 0.0, Vector2.ONE * scale_factor)
 	var center := Vector2.ZERO
-	var color: Color = Suit.COLORS[element_id]
+	var color: Color = Suit.COLORS[element_id] if tint == Color.TRANSPARENT else tint
 	if not active:
 		color.a = 0.3
 	canvas.draw_circle(center, 13.0, Color(0.16, 0.12, 0.10, 0.9))
@@ -69,4 +85,23 @@ static func draw_emblem(canvas: CanvasItem, element_id: int, origin: Vector2, sc
 				var angle := TAU * i / 8.0
 				canvas.draw_line(center + Vector2(cos(angle), sin(angle)) * 6.0,
 					center + Vector2(cos(angle), sin(angle)) * 10.5, color, 1.7, true)
+		6:
+			canvas.draw_colored_polygon(PackedVector2Array([Vector2(-9, 5), Vector2(-7, -3),
+				Vector2(0, -9), Vector2(8, -3), Vector2(9, 5), Vector2(1, 9)]), color)
+			canvas.draw_line(Vector2(-5, -2), Vector2(3, 4), Color("#66473c"), 1.5, true)
+		7:
+			canvas.draw_colored_polygon(PackedVector2Array([Vector2(1, -11), Vector2(-8, 2),
+				Vector2(-1, 1), Vector2(-3, 11), Vector2(8, -3), Vector2(1, -2)]), color)
+		8:
+			for y in [-4, 0, 4]:
+				canvas.draw_polyline(PackedVector2Array([Vector2(-9, y + 1), Vector2(-4, y - 2),
+					Vector2(1, y + 1), Vector2(5, y), Vector2(9, y - 2)]), color, 1.8, true)
+		9:
+			canvas.draw_set_transform(origin, -.6, Vector2(scale_factor, scale_factor * .52))
+			canvas.draw_circle(Vector2.ZERO, 9, color, true, -1, true)
+			canvas.draw_line(Vector2(-9, 0), Vector2(7, 0), Color("#2b5a51"), 1.5, true)
+		10:
+			for radius in [3, 6, 9]:
+				canvas.draw_arc(Vector2(0, 1), radius, -2.7, -.43, 17, color, 1.5, true)
+			canvas.draw_circle(Vector2(0, 4), 2, color)
 	canvas.draw_set_transform(Vector2.ZERO)

@@ -62,8 +62,8 @@ func _run() -> void:
 	var skill: Vector2 = controls.center("skill")
 	touch(skill, 2, true)
 	await create_timer(0.52).timeout
-	check(controls.wheel_open, "hold opens the six-element wheel")
-	var portal: Vector2 = controls.wheel_point(game.Suit.PORTAL)
+	check(controls.wheel_open, "hold opens the wheel of carried skills")
+	var portal: Vector2 = controls.wheel_point(game.loadout.find(game.Suit.PORTAL))
 	drag(portal, 2)
 	touch(portal, 2, false)
 	check(controls.wheel_open and game.element == game.Suit.FIRE and not Input.is_action_pressed("element_power"),

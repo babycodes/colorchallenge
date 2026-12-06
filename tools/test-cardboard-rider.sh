@@ -26,4 +26,5 @@ KARDUS_TEST=1 run_test tutorial
 for suite in campaign recovery loot element portal blue_fox dragon light boss_combat; do
   run_test "$suite" --script "res://tests/${suite}_smoke.gd"
 done
+KARDUS_TOUCH=1 run_test skill-progression --script res://tests/skill_progression_smoke.gd
 KARDUS_TOUCH=1 run_test super-game --script res://tests/super_game_smoke.gd

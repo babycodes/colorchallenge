@@ -60,7 +60,8 @@ func _run() -> void:
 	_check("dragon breath burns the cone in front", hit == 2, "hit=%d" % hit)
 	_check("dragon breath spares enemies behind", is_instance_valid(behind))
 
-	game.element = Suit.FIRE
+	game.loadout.assign([0, 1, 2, 3, 4])
+	game.select_kit(Suit.FIRE)
 	for i in 4:
 		game.cycle_element()
 	_check("element cycle reaches Naga", game.element == Suit.DRAGON)
