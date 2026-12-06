@@ -1,6 +1,6 @@
 # Super Game
 
-Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge**, **Segaris**, atau **Cardboard Rider** dari menu pembuka. Versi 2.3 mendukung Android 7.0 atau lebih baru dan memakai ID aplikasi `id.kromaklub`.
+Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge**, **Segaris**, atau **Cardboard Rider** dari menu pembuka. Super Game mendukung Android 7.0 atau lebih baru dan memakai ID aplikasi `id.kromaklub`.
 
 ## Cardboard Rider
 
@@ -29,19 +29,27 @@ Generator papan native mempertahankan seed dari [Segaris dd58146](https://github
 
 Skor dihitung dari jarak warna CIELAB antara target dan area tengah frame. Semakin kecil jaraknya, semakin tinggi skornya. Foto disimpan sementara di cache aplikasi.
 
-## Build APK
+## Unduh APK release
 
-Butuh JDK 17 atau 21 dan Android SDK dengan paket `platforms;android-35` serta `build-tools;35.0.0`. Setel `ANDROID_HOME` ke direktori SDK atau buka repo di Android Studio agar lokasi SDK terdeteksi. Build juga memerlukan editor Godot 4.7.2 di PATH sebagai `godot`, atau jalurnya di variabel `GODOT_BIN`. Gradle mengemas proyek Godot ke dalam APK.
+Buka [GitHub Releases](https://github.com/babycodes/colorchallenge/releases/latest) dan unduh APK langsung dari bagian **Assets**.
+
+- Pilih `super-game-arm64-v8a.apk` untuk HP ARM 64-bit.
+- Pilih `super-game-armeabi-v7a.apk` untuk HP ARM 32-bit.
+
+Saat berpindah dari APK debug lama, Android memperlakukan APK release yang ditandatangani dengan kunci berbeda sebagai instalasi baru. Menghapus APK debug juga menghapus progres lokalnya.
+
+## Build dan tanda tangani APK release
+
+Butuh JDK 17 atau 21, Android SDK Platform 35, Build Tools 35.0.0, dan editor Godot 4.7.2. Setel `ANDROID_HOME` ke direktori SDK. Gunakan `godot` di PATH atau setel `GODOT_BIN`. Gradle mengemas proyek Godot ke dalam APK.
 
 ```sh
-./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew testDebugUnitTest lintRelease
 bash tools/test-cardboard-rider.sh
+ANDROID_HOME=/path/to/sdk \
+RELEASE_KEYSTORE=/secure/super-game.p12 \
+RELEASE_KEY_ALIAS=super-game \
+RELEASE_STORE_PASS_FILE=/secure/password \
+bash tools/build-release-apks.sh /path/to/release-output
 ```
 
-APK debug tersedia di `app/build/outputs/apk/debug/app-debug.apk`. Untuk memasangnya di HP dengan USB debugging aktif:
-
-```sh
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-Workflow **Android APK** di GitHub Actions menjalankan unit test dan lint, membangun APK, dan mengunggahnya sebagai artifact **super-game-debug**. Workflow berjalan saat push, pull request, atau dijalankan manual dari tab **Actions**.
+Build memakai keystore PKCS#12 dengan satu kata sandi untuk keystore dan kunci. Simpan keystore dan berkas kata sandi di luar repo. Gunakan kunci release yang sama untuk pembaruan berikutnya. GitHub Actions memeriksa build release dan tes tanpa kredensial penandatanganan.

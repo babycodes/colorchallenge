@@ -11,8 +11,17 @@ android {
         applicationId 'id.kromaklub'
         minSdk 24
         targetSdk 35
-        versionCode 7
-        versionName '2.3'
+        versionCode 8
+        versionName '2.3.1'
+    }
+
+    splits {
+        abi {
+            enable = providers.gradleProperty('phoneRelease').isPresent()
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk = false
+        }
     }
 
     androidResources {
