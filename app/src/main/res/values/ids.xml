@@ -1,4 +1,5 @@
 <resources>
     <item type="id" name="choose_color_challenge" />
     <item type="id" name="choose_segaris" />
+    <item type="id" name="choose_cardboard_rider" />
 </resources>

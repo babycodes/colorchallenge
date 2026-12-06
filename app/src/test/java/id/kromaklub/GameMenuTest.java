@@ -24,6 +24,9 @@ public class GameMenuTest {
             menu.findViewById(R.id.choose_segaris).performClick();
             assertEquals(new ComponentName(menu, id.babycodes.segaris.MainActivity.class),
                 shadowOf(menu).getNextStartedActivity().getComponent());
+            menu.findViewById(R.id.choose_cardboard_rider).performClick();
+            assertEquals(new ComponentName(menu, RiderActivity.class),
+                shadowOf(menu).getNextStartedActivity().getComponent());
             assertFalse(menu.isFinishing());
         } finally {
             screen.pause().stop().destroy();

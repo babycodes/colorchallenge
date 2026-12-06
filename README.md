@@ -1,8 +1,14 @@
 # Super Game
 
-Super Game berisi dua permainan offline dalam satu APK. Di layar pembuka, pilih **Color Challenge** untuk berburu warna lewat kamera atau **Segaris** untuk bermain puzzle satu garis. Keluar dari permainan untuk kembali ke menu.
+Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge**, **Segaris**, atau **Cardboard Rider** dari menu pembuka. Versi 2.2 mendukung Android 7.0 atau lebih baru dan memakai ID aplikasi `id.kromaklub`.
 
-Kedua permainan memakai antarmuka native Android dan mendukung Android 6.0 atau lebih baru. Pemasangan sebagai pembaruan menggunakan ID aplikasi Color Challenge yang sama, `id.kromaklub`.
+## Cardboard Rider
+
+Mainkan platformer dalam posisi layar mendatar. Tahan panah kiri atau kanan untuk bergerak dan tombol **Lompat** untuk melompat lebih tinggi. Panah atas dan bawah muncul di dekat tangga. Tombol **Rakit** muncul di dekat meja. Menu jeda menyediakan pilihan kembali ke checkpoint atau ke Super Game.
+
+Level pertama memakai rute asli. Rute berikutnya memvariasikan celah, peti, posisi checkpoint, dan patroli hingga level 1.000. Level, checkpoint, serpihan, dan tahap kostum tersimpan di perangkat. Setelah keluar lewat pintu, pilih **Lanjut level**.
+
+Mesin, animasi, dan aset game berasal dari [Cardboard Rider f1ff81c](https://github.com/babycodes/cardboard-rider/tree/f1ff81cf841bf586349505527e7b51835550e7b1).
 
 ## Segaris
 
@@ -23,10 +29,11 @@ Skor dihitung dari jarak warna CIELAB antara target dan area tengah frame. Semak
 
 ## Build APK
 
-Butuh JDK 17 atau 21 dan Android SDK dengan paket `platforms;android-35` serta `build-tools;35.0.0`. Setel `ANDROID_HOME` ke direktori SDK atau buka repo di Android Studio agar lokasi SDK terdeteksi.
+Butuh JDK 17 atau 21 dan Android SDK dengan paket `platforms;android-35` serta `build-tools;35.0.0`. Setel `ANDROID_HOME` ke direktori SDK atau buka repo di Android Studio agar lokasi SDK terdeteksi. Build juga memerlukan editor Godot 4.7.2 di PATH sebagai `godot`, atau jalurnya di variabel `GODOT_BIN`. Gradle mengemas proyek Godot ke dalam APK.
 
 ```sh
 ./gradlew testDebugUnitTest lintDebug assembleDebug
+bash tools/test-cardboard-rider.sh
 ```
 
 APK debug tersedia di `app/build/outputs/apk/debug/app-debug.apk`. Untuk memasangnya di HP dengan USB debugging aktif:

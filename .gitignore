@@ -5,3 +5,6 @@
 local.properties
 *.iml
 captures/
+
+# Godot editor import cache
+.godot/

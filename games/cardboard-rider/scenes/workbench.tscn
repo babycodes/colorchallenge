@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/workbench.gd" id="1_bench"]
+[ext_resource type="Texture2D" path="res://assets/level/props/workbench.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bench"]
+size = Vector2(150, 120)
+
+[node name="Workbench" type="Area2D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_bench")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -48)
+texture = ExtResource("2_tex")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -60)
+shape = SubResource("RectangleShape2D_bench")

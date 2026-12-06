@@ -1,0 +1,35 @@
+; Engine configuration file.
+; Kardus Adventure — 2D vertical slice.
+
+config_version=5
+
+[application]
+
+config/name="Kardus Adventure"
+config/description="Platformer 2D: anak, serpihan kardus, dan kostum imajinasi."
+config/quit_on_go_back=false
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://scripts/game_state.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.62, 0.82, 0.95, 1)

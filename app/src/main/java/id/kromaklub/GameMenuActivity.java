@@ -58,6 +58,14 @@ public final class GameMenuActivity extends ComponentActivity {
         line.setId(R.id.choose_segaris);
         line.setOnClickListener(view -> startActivity(new Intent(this, id.babycodes.segaris.MainActivity.class)));
         addGame(games, line);
+        ImageView riderIcon = new ImageView(this);
+        riderIcon.setImageResource(R.drawable.cardboard_rider);
+        View rider = gameCard("Cardboard Rider", "Lompati rintangan dan jelajahi 1.000 level.",
+            0xFFF3D593, riderIcon);
+        rider.setId(R.id.choose_cardboard_rider);
+        rider.setOnClickListener(view -> startActivity(new Intent(this, RiderActivity.class)));
+        addGame(games, rider);
+
         scroll.addView(games);
         setContentView(scroll);
     }

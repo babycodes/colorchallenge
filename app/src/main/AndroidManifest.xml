@@ -32,8 +32,16 @@
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".RiderActivity"
+            android:label="Cardboard Rider"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:process=":cardboard_rider"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:exported="false" />
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".PhotoShareProvider"
             android:authorities="${applicationId}.share"
             android:exported="false"
             android:grantUriPermissions="true">

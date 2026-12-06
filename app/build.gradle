@@ -9,12 +9,17 @@ android {
 
     defaultConfig {
         applicationId 'id.kromaklub'
-        minSdk 23
+        minSdk 24
         targetSdk 35
-        versionCode 5
-        versionName '2.1'
+        versionCode 6
+        versionName '2.2'
     }
 
+    androidResources {
+        noCompress += 'pck'
+    }
+
+    packaging.jniLibs.useLegacyPackaging = true
     testOptions.unitTests.includeAndroidResources = true
 
     compileOptions {
@@ -23,7 +28,37 @@ android {
     }
 }
 
+def riderProject = rootProject.layout.projectDirectory.dir('games/cardboard-rider')
+abstract class PackCardboardRider extends Exec {
+    @OutputDirectory abstract DirectoryProperty getAssetsDirectory()
+}
+
+def packRider = tasks.register('packCardboardRider', PackCardboardRider) {
+    assetsDirectory.set(layout.buildDirectory.dir('generated/cardboard-assets'))
+    def script = rootProject.file('tools/pack-cardboard-rider.sh')
+    inputs.file(script)
+    inputs.files(fileTree(riderProject) { exclude '.godot/**' })
+    inputs.property('godotExecutable', providers.environmentVariable('GODOT_BIN').orElse('godot'))
+    doFirst {
+        commandLine 'bash', script, riderProject.asFile, assetsDirectory.file('cardboard_rider.pck').get().asFile
+    }
+    doLast {
+        copy {
+            from riderProject.file('GODOT-LICENSE.txt')
+            into assetsDirectory
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(packRider) { it.assetsDirectory }
+    }
+}
+
 dependencies {
+    implementation 'org.godotengine:godot:4.7.2.stable'
+    implementation 'androidx.fragment:fragment:1.8.6'
     implementation 'androidx.viewpager:viewpager:1.0.0'
     implementation 'androidx.activity:activity:1.10.1'
     implementation 'androidx.core:core:1.15.0'
