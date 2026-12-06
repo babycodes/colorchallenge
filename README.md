@@ -6,7 +6,9 @@ Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge
 
 Mainkan kampanye Cardboard Rider dalam posisi layar mendatar. Arahkan joystick kiri untuk bergerak, menunduk, atau memanjat. Kumpulkan kelima bagian kostum dan gunakan ikon kardus di meja rakit untuk membuka jurus. Aksi yang tersedia ditampilkan di sisi kanan.
 
-Tahan ikon jurus, geser ke ikon **Api, Es, Angin, Portal, Naga, atau Cahaya**, lalu lepas untuk mengganti elemen. Ketuk singkat untuk memakai jurus elemen aktif. Saat memakai Portal, tahan ikon skill tambahan untuk memilih Menghilang, Void, atau Rubah Api Biru. Lepas di tengah untuk membatalkan. Ultimate Portal dan Naga memakai stack masing-masing.
+Tahan lalu lepas ikon jurus untuk membuka menu. Ketuk ikon **Api, Es, Angin, Portal, Naga, atau Cahaya** untuk mengganti elemen. Ketuk singkat ikon jurus untuk memakai elemen aktif. Saat memakai Portal, tahan lalu lepas ikon skill tambahan dan ketuk salah satu pilihan **Menghilang, Void, atau Rubah Api Biru**. Ketuk di luar pilihan untuk menutup menu.
+
+Menu jeda menyediakan mode **Mulus · 60 FPS** dan **Hemat · 30 FPS**. Pilihan tersimpan di perangkat. Angka ini adalah target tampilan, sementara simulasi permainan berjalan pada 60 Hz di kedua mode.
 
 Level 1–100 menggunakan kampanye asli, termasuk Tambang Karton di level 61–70. Level 101–1.000 menambah rute dengan generator dan area kampanye. Pembaruan dari Super Game 2.3.1 membawa nomor level Cardboard Rider ke peta baru dan memulai pemain di awal level tersebut.
 
@@ -23,9 +25,9 @@ Generator papan native mempertahankan seed dari [Segaris dd58146](https://github
 ## Color Challenge
 
 1. Geser kartu atau gunakan tombol panah untuk memilih palet **Spektrum**, **Pesisir**, **Pasar Sore**, atau **Awan Gula**. Setiap palet memuat 16 warna target. Ketuk tombol pemain di kanan atas untuk mengubah nama atau jumlah pemain.
-2. Atur durasi 20–120 detik dan ketuk **Mulai misi** untuk melihat target bersama. Setelah siap, ketuk **Mulai mencari** untuk memulai hitung mundur. Tombol **Buka kamera** muncul setelah 20 detik berlalu dan tetap tersedia ketika hitungan mencapai nol.
-3. Arahkan kotak bidik ke bagian benda yang mewakili warnanya. Latar mengikuti warna rata-rata di kotak bidik. Ketuk **Ambil foto**, periksa temuanmu, lalu kunci foto untuk lanjut ke pemain berikutnya.
-4. Skor dan peringkat dihitung saat foto terakhir dikunci. Bandingkan skor dan foto semua pemain. **Bagikan hasil** membuat gambar ringkasan lewat menu berbagi Android.
+2. Atur durasi 10–120 detik dan ketuk **Mulai misi** untuk melihat target bersama. Setelah siap, ketuk **Mulai mencari** untuk memulai hitung mundur. Tombol **Buka kamera** muncul setelah 10 detik berlalu dan tetap tersedia ketika hitungan mencapai nol.
+3. Arahkan kotak bidik ke bagian benda yang mewakili warnanya. Latar mengikuti warna rata-rata di kotak bidik. Ketuk **Ambil foto** sekali per pemain. Foto langsung disimpan, lalu pemain melanjutkan dari layar hasil foto.
+4. Skor dan peringkat dihitung setelah semua pemain mengambil foto. Bandingkan skor dan foto semua pemain. **Bagikan hasil** membuat gambar ringkasan lewat menu berbagi Android.
 
 Skor dihitung dari jarak warna CIELAB antara target dan area tengah frame. Semakin kecil jaraknya, semakin tinggi skornya. Foto disimpan sementara di cache aplikasi.
 

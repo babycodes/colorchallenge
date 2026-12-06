@@ -188,6 +188,8 @@ public final class MainActivity extends ComponentActivity {
     private void render() {
         stopCamera();
         clock.removeCallbacks(tick);
+        // Old saved screens could be in the camera while retaking an accepted photo.
+        if (page == Page.CAMERA && currentPlayer < shots.size()) page = Page.REVIEW;
         canvas = new FrameLayout(this);
         setBackdrop(INK);
         shell = column();
@@ -467,7 +469,7 @@ public final class MainActivity extends ComponentActivity {
         TextView first = text("Giliran pertama · " + player(0), 15, MUTED, true);
         first.setGravity(Gravity.CENTER);
         block(body, first, 4);
-        block(body, text("Kamera tersedia setelah 20 detik mencari.", 14, MUTED, false), 8);
+        block(body, text("Kamera tersedia setelah " + HuntClock.UNLOCK_SECONDS + " detik mencari.", 14, MUTED, false), 8);
         cameraButton = button("Buka kamera", LIME, INK, () -> {
             if (HuntClock.cameraAvailable(deadline, seconds, SystemClock.elapsedRealtime())) show(Page.CAMERA);
         });
@@ -488,7 +490,13 @@ public final class MainActivity extends ComponentActivity {
             cameraButton.setVisibility(View.VISIBLE);
             pop(cameraButton);
         }
-        if (remaining > 0) clock.postDelayed(tick, Math.min(100L, remaining));
+        if (remaining > 0) {
+            long delay = Math.min(100L, remaining);
+            if (cameraButton.getVisibility() != View.VISIBLE) {
+                delay = Math.min(delay, HuntClock.cameraUnlockAt(deadline, seconds) - now);
+            }
+            clock.postDelayed(tick, delay);
+        }
     }
 
     private void showCameraAccess(boolean denied) {
@@ -580,7 +588,7 @@ public final class MainActivity extends ComponentActivity {
         enabled(snap, false);
         footer(snap);
         snap.setOnClickListener(view -> {
-            if (camera != null) {
+            if (camera != null && snap.isEnabled() && currentPlayer == shots.size()) {
                 enabled(snap, false);
                 status.setText(R.string.camera_capturing);
                 camera.takePhoto();
@@ -622,12 +630,8 @@ public final class MainActivity extends ComponentActivity {
 
     private void savePhoto(Bitmap photo, int color) {
         try {
-            Shot shot = new Shot(photos.save(photo), color);
-            if (currentPlayer == shots.size()) {
-                shots.add(shot);
-            } else {
-                photos.remove(shots.set(currentPlayer, shot).file());
-            }
+            if (page != Page.CAMERA || currentPlayer != shots.size()) return;
+            shots.add(new Shot(photos.save(photo), color));
             show(Page.REVIEW);
         } catch (IOException error) {
             Log.w("KromaKlub", "Unable to save photo", error);
@@ -666,7 +670,7 @@ public final class MainActivity extends ComponentActivity {
         pad(caption, 4, 12, 4, 0);
         TextView name = display(player(currentPlayer), 25, INK);
         caption.addView(name, new LinearLayout.LayoutParams(0, WRAP, 1));
-        caption.addView(tag("Siap dikunci", LIME, INK));
+        caption.addView(tag("Foto tersimpan", LIME, INK));
         card.addView(caption);
         FrameLayout stack = new FrameLayout(this);
         pad(stack, 9, 12, 9, 12);
@@ -680,16 +684,15 @@ public final class MainActivity extends ComponentActivity {
         stack.addView(card, new FrameLayout.LayoutParams(MATCH, WRAP));
         block(body, stack, 16);
         pop(card);
-        TextView revealHint = tag("Skor dibuka setelah foto terakhir dikunci", INK, PAPER);
+        TextView revealHint = tag("Skor dibuka setelah semua pemain berfoto", INK, PAPER);
         revealHint.setGravity(Gravity.CENTER);
         block(body, revealHint, 14);
-        block(body, button("Foto ulang", INK, PAPER, () -> show(Page.CAMERA)), 12);
 
         boolean last = currentPlayer == players.size() - 1;
         if (last && players.size() < 4) {
-            block(body, button("Kunci & tambah pemain", INK, PAPER, this::addLatePlayer), 8);
+            block(body, button("Tambah pemain", INK, PAPER, this::addLatePlayer), 8);
         }
-        footer(button(last ? "Kunci foto & lihat hasil" : "Kunci & lanjut ke " + player(currentPlayer + 1),
+        footer(button(last ? "Lihat hasil" : "Lanjut ke " + player(currentPlayer + 1),
             LIME, INK, () -> {
                 if (last) show(Page.RESULTS);
                 else {

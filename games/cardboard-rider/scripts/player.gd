@@ -609,6 +609,8 @@ func respawn(reset_hearts: bool) -> void:
 	if reset_hearts:
 		Game.reset_health()
 	_up_step_out_of_geometry()
+	reset_physics_interpolation()
+	$Camera2D.reset_smoothing()
 
 
 func _up_step_out_of_geometry() -> void:

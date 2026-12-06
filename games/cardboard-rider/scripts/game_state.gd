@@ -13,6 +13,7 @@ signal confirm_requested(text: String)
 signal confirm_cleared
 signal buffs_changed
 
+const DISPLAY_SETTINGS_PATH := "user://display.cfg"
 const SAVE_PATH := "user://save_kardus.json"
 const LAYOUT_VERSION := 3
 const MAX_HEARTS := 3
@@ -48,6 +49,12 @@ var confirm_until := 0
 
 func _ready() -> void:
 	_register_inputs()
+	if OS.has_feature("android"):
+		# Render at the artwork's 1280×720 resolution on high-density phones.
+		get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	var settings := ConfigFile.new()
+	settings.load(DISPLAY_SETTINGS_PATH)
+	Engine.max_fps = 30 if settings.get_value("display", "fps", 60) == 30 else 60
 	if OS.get_environment("KARDUS_TEST") == "1":
 		save_path = "user://cardboard_rider_smoke_%d.json" % OS.get_process_id()
 	var preview := OS.get_environment("KARDUS_PREVIEW_LEVEL")
@@ -61,6 +68,13 @@ func _ready() -> void:
 			armor = MAX_ARMOR
 		return
 	load_game()
+
+
+func toggle_frame_rate() -> void:
+	Engine.max_fps = 30 if Engine.max_fps == 60 else 60
+	var settings := ConfigFile.new()
+	settings.set_value("display", "fps", Engine.max_fps)
+	settings.save(DISPLAY_SETTINGS_PATH)
 
 
 func _register_inputs() -> void:

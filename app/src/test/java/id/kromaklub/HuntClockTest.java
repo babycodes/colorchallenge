@@ -10,10 +10,10 @@ public class HuntClockTest {
 
     @Test public void cameraGateUsesElapsedTimeForEveryDuration() {
         long start = 100000;
-        for (int seconds = 20; seconds <= 120; seconds += 5) {
+        for (int seconds = 10; seconds <= 120; seconds += 5) {
             long end = start + seconds * 1000L;
-            assertFalse(HuntClock.cameraAvailable(end, seconds, start + 19999));
-            assertTrue(HuntClock.cameraAvailable(end, seconds, start + 20000));
+            assertFalse(HuntClock.cameraAvailable(end, seconds, start + 9999));
+            assertTrue(HuntClock.cameraAvailable(end, seconds, start + 10000));
             assertTrue(HuntClock.cameraAvailable(end, seconds, end + 1000));
             assertEquals(0, HuntClock.remaining(end, end + 1000));
         }

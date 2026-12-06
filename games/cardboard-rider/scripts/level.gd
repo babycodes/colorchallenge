@@ -75,6 +75,8 @@ func _ready() -> void:
 		var parts := shot_pos.split(",")
 		if parts.size() == 2:
 			player.global_position = Vector2(float(parts[0]), float(parts[1]))
+	player.reset_physics_interpolation()
+	player.get_node("Camera2D").reset_smoothing()
 	if Game.level_number == 1 and not Game.suit_ready:
 		Game.message_requested.emit("Temukan lima bagian kostum kardus")
 	if OS.get_environment("KARDUS_SHOT") == "1":

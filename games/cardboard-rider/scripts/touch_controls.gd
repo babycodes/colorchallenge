@@ -1,11 +1,12 @@
 extends Control
-## Each finger owns its control until release, even while the skill wheel is open.
+## Touch controls and a hold-to-open, tap-to-select ability menu.
 
 const Suit := preload("res://scripts/cardboard_suit.gd")
 const ElementIcon := preload("res://scripts/element_icon.gd")
 const Glyphs := preload("res://scripts/control_glyphs.gd")
 const HOLD_TIME := 0.34
-const WHEEL_RADIUS := 136.0
+const WHEEL_RADIUS := 156.0
+const WHEEL_OPTION_RADIUS := 33.0
 const STICK_RADIUS := 62.0
 const RADII := {"attack": 45.0, "jump": 38.0, "skill": 36.0, "ultimate": 36.0,
 	"craft": 32.0, "special": 33.0, "pause": 27.0}
@@ -23,7 +24,7 @@ var movement: Array[String] = []
 var stick := Vector2.ZERO
 var skill_time := 0.0
 var wheel_open := false
-var skill_point := Vector2.ZERO
+var wheel_reveal := 0.0
 var wheel_control := ""
 var pulses := {}
 var focused_skill := -1
@@ -31,6 +32,7 @@ var selected_flash := 0.0
 var playing := false
 var on_ladder := false
 var can_craft := false
+var can_attack := false
 
 
 func _ready() -> void:
@@ -40,6 +42,9 @@ func _ready() -> void:
 	hud = get_parent()
 	player = get_tree().get_first_node_in_group("player")
 	_build_pause()
+	Game.suit_changed.connect(queue_redraw)
+	Game.buffs_changed.connect(queue_redraw)
+	resized.connect(queue_redraw)
 	_refresh()
 
 
@@ -60,7 +65,7 @@ func center(control: String) -> Vector2:
 func wheel_point(index: int) -> Vector2:
 	var count := Suit.ELEMENT_NAMES.size() if wheel_control == "skill" else _specials().size()
 	var angle := lerpf(PI - 0.20, 1.5 * PI + 0.1, float(index) / maxi(1, count - 1))
-	var radius := WHEEL_RADIUS + 15.0 if wheel_control == "skill" else WHEEL_RADIUS
+	var radius := WHEEL_RADIUS + 36.0 if wheel_control == "skill" else WHEEL_RADIUS
 	return center(wheel_control) + Vector2.from_angle(angle) * radius
 
 
@@ -74,13 +79,19 @@ func _specials() -> Array[String]:
 
 func _process(delta: float) -> void:
 	_refresh()
-	if not wheel_control.is_empty() and wheel_control in fingers.values():
+	if wheel_open:
+		if not _available(wheel_control):
+			_close_wheel()
+		elif wheel_reveal < 1.0:
+			wheel_reveal = minf(1.0, wheel_reveal + delta / 0.12)
+			queue_redraw()
+	elif not wheel_control.is_empty() and wheel_control in fingers.values():
 		skill_time += delta
-		if skill_time >= HOLD_TIME and not wheel_open:
-			if wheel_control == "skill" or _specials().size() > 1:
-				_open_wheel()
-	selected_flash = maxf(0.0, selected_flash - delta)
-	queue_redraw()
+		if skill_time >= HOLD_TIME and (wheel_control == "skill" or _specials().size() > 1):
+			_open_wheel()
+	if selected_flash > 0.0:
+		selected_flash = maxf(0.0, selected_flash - delta)
+		queue_redraw()
 
 
 func _physics_process(_delta: float) -> void:
@@ -100,15 +111,19 @@ func _pulse(action: String) -> void:
 
 func _refresh() -> void:
 	var active := is_instance_valid(player) and not Game.level_finished and not get_tree().paused
+	var near_ladder: bool = active and not player.ladder_contacts.is_empty()
+	var craft_ready: bool = active and hud.touch_interact
+	var attack_ready: bool = active and _available("attack")
+	if active != playing or on_ladder != near_ladder or craft_ready != can_craft or attack_ready != can_attack:
+		queue_redraw()
 	if playing and not active:
 		_release_all()
 	playing = active
-	var near_ladder: bool = playing and not player.ladder_contacts.is_empty()
 	if on_ladder != near_ladder:
 		on_ladder = near_ladder
 		_update_move_actions()
-	can_craft = playing and hud.touch_interact
-	queue_redraw()
+	can_craft = craft_ready
+	can_attack = attack_ready
 
 
 func _input(event: InputEvent) -> void:
@@ -131,12 +146,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _drag(finger: int, point: Vector2) -> void:
-	match fingers[finger]:
-		"move": _update_stick(point)
-		"skill", "special":
-			skill_point = point
-			if wheel_open:
-				_select_at(skill_point)
+	if fingers[finger] == "move":
+		_update_stick(point)
 	get_viewport().set_input_as_handled()
 
 
@@ -153,12 +164,20 @@ func _available(control: String) -> bool:
 func _press(finger: int, point: Vector2) -> void:
 	if fingers.has(finger):
 		return
+	if wheel_open:
+		get_viewport().set_input_as_handled()
+		if wheel_control not in fingers.values() and "wheel_option" not in fingers.values():
+			focused_skill = _option_at(point)
+			if focused_skill < 0:
+				_close_wheel()
+			else:
+				fingers[finger] = "wheel_option"
+				queue_redraw()
+		return
 	if "move" not in fingers.values() and point.distance_to(center("move")) <= STICK_RADIUS + 12:
 		fingers[finger] = "move"
 		_update_stick(point)
 		get_viewport().set_input_as_handled()
-		return
-	if wheel_open:
 		return
 	for control in RADII:
 		if not _available(control) or control in fingers.values():
@@ -178,8 +197,8 @@ func _press(finger: int, point: Vector2) -> void:
 			"skill", "special":
 				wheel_control = control
 				skill_time = 0.0
-				skill_point = point
 			"pause": _pause()
+		queue_redraw()
 		return
 
 
@@ -192,23 +211,30 @@ func _release(finger: int, point: Vector2, canceled: bool) -> void:
 			_update_move_actions()
 		"jump": Input.action_release("jump")
 		"skill", "special":
-			if not canceled and _available(control):
-				if wheel_open:
-					_select_at(point)
-					if focused_skill >= 0 and control == "skill":
-						Game.select_element(focused_skill)
-						selected_flash = 0.4
-					elif focused_skill >= 0:
-						_pulse(_specials()[focused_skill])
-				elif point.distance_to(center(control)) <= float(RADII[control]) + 14.0:
+			if canceled or not _available(control):
+				_close_wheel()
+			elif not wheel_open:
+				if point.distance_to(center(control)) <= float(RADII[control]) + 14.0:
 					_pulse("element_power" if control == "skill" else _specials()[0])
-			_close_wheel()
+				_close_wheel()
+		"wheel_option":
+			if wheel_open and not canceled and _available(wheel_control) \
+					and focused_skill >= 0 and focused_skill == _option_at(point):
+				if wheel_control == "skill":
+					Game.select_element(focused_skill)
+					selected_flash = 0.4
+				else:
+					_pulse(_specials()[focused_skill])
+				_close_wheel()
+			focused_skill = -1
+	queue_redraw()
 	get_viewport().set_input_as_handled()
 
 
 func _update_stick(point: Vector2) -> void:
 	stick = (point - center("move")).limit_length(STICK_RADIUS)
 	_update_move_actions()
+	queue_redraw()
 
 
 func _update_move_actions() -> void:
@@ -230,30 +256,34 @@ func _update_move_actions() -> void:
 
 func _open_wheel() -> void:
 	wheel_open = true
-	_select_at(skill_point)
+	wheel_reveal = 0.0
 	queue_redraw()
 
 
 func _close_wheel() -> void:
 	wheel_open = false
+	wheel_reveal = 0.0
 	wheel_control = ""
 	focused_skill = -1
 	skill_time = 0.0
+	queue_redraw()
 
 
-func _select_at(point: Vector2) -> void:
-	focused_skill = -1
-	var origin := center(wheel_control)
-	# Releasing near the center, or beyond the icons, cancels.
-	if point.distance_to(origin) < 43.0:
-		return
+func _option_at(point: Vector2) -> int:
 	var count := Suit.ELEMENT_NAMES.size() if wheel_control == "skill" else _specials().size()
-	var distance := 39.0
+	var closest := WHEEL_OPTION_RADIUS + 4
+	var option := -1
 	for index in count:
-		var candidate := point.distance_to(wheel_point(index))
-		if candidate < distance:
-			focused_skill = index
-			distance = candidate
+		var distance := point.distance_to(_visible_wheel_point(index))
+		if distance < closest:
+			closest = distance
+			option = index
+	return option
+
+
+func _visible_wheel_point(index: int) -> Vector2:
+	var origin := center(wheel_control)
+	return origin.lerp(wheel_point(index), ease(wheel_reveal, 0.45))
 
 
 func _release_all() -> void:
@@ -294,7 +324,7 @@ func _draw() -> void:
 		_draw_wheel()
 		return
 	_draw_button("jump", "jump", CREAM)
-	if _available("attack"):
+	if can_attack:
 		_draw_button("attack", "attack", GOLD)
 	if _available("skill"):
 		_draw_button("skill", "element", Suit.COLORS[Game.element])
@@ -332,22 +362,24 @@ func _icon_for(action: String) -> String:
 
 func _draw_wheel() -> void:
 	var origin := center(wheel_control)
-	var reveal := clampf((skill_time - HOLD_TIME) / 0.12, 0.0, 1.0)
 	var count := Suit.ELEMENT_NAMES.size() if wheel_control == "skill" else _specials().size()
 	var radius := origin.distance_to(wheel_point(0))
 	draw_arc(origin, radius, PI - 0.20, 1.5 * PI + 0.1, 36, Color("#a0dbca78"), 3, true)
 	for index in count:
-		var spot := origin.lerp(wheel_point(index), ease(reveal, 0.45))
+		var spot := _visible_wheel_point(index)
 		var selected := index == focused_skill
-		var color := MINT if selected else CREAM
-		var size := 32.0 if selected else 26.0
+		var equipped := wheel_control == "skill" and index == Game.element
+		var color := MINT if selected or equipped else CREAM
+		var size := WHEEL_OPTION_RADIUS + 3.0 if selected else WHEEL_OPTION_RADIUS
 		if selected:
 			draw_line(origin, spot, Color("#a0dbca8a"), 3, true)
-		_disc(spot, size, color, Color("#355343ee") if selected else INK)
+		_disc(spot, size, color, Color("#355343f4") if selected or equipped else Color("#28201af2"))
+		if equipped:
+			draw_arc(spot, size - 3, 0, TAU, 38, MINT, 2, true)
 		if wheel_control == "skill":
-			ElementIcon.draw_emblem(self, index, spot, 1.4)
+			ElementIcon.draw_emblem(self, index, spot, 1.75)
 		else:
-			Glyphs.draw(self, _icon_for(_specials()[index]), spot, 15, color)
+			Glyphs.draw(self, _icon_for(_specials()[index]), spot, 18, color)
 	_disc(origin, 26, MINT)
 	Glyphs.draw(self, "cancel", origin, 14, MINT)
 
@@ -366,6 +398,8 @@ func _notification(what: int) -> void:
 			get_tree().quit()
 		elif get_tree().paused:
 			_resume()
+		elif wheel_open:
+			_close_wheel()
 		else:
 			_pause()
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
@@ -398,12 +432,20 @@ func _build_pause() -> void:
 	stack.add_theme_constant_override("separation", 14)
 	center.add_child(stack)
 	stack.add_child(_button("Lanjut bermain", _resume))
+	var frame_rate := _button("", Game.toggle_frame_rate)
+	frame_rate.pressed.connect(func() -> void: frame_rate.text = _frame_rate_label())
+	frame_rate.text = _frame_rate_label()
+	stack.add_child(frame_rate)
 	stack.add_child(_button("Kembali ke checkpoint", func() -> void:
 		_resume()
 		if is_instance_valid(player):
 			player.respawn(true)))
 	stack.add_child(_button("Keluar ke Super Game", func() -> void: get_tree().quit()))
 	pause_panel.hide()
+
+
+func _frame_rate_label() -> String:
+	return "Tampilan: Hemat · 30 FPS" if Engine.max_fps == 30 else "Tampilan: Mulus · 60 FPS"
 
 
 func _button(caption: String, action: Callable) -> Button:

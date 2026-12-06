@@ -1,5 +1,6 @@
 package id.kromaklub;
 
+import android.graphics.Bitmap;
 import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
+import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33)
@@ -29,13 +31,13 @@ public class HuntScreenTest {
             screen.recreate();
             control(screen.get(), "Mulai mencari").performClick();
             assertNotNull(control(screen.get(), "00:30"));
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(19));
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(9));
             TextView locked = control(screen.get(), "Buka kamera");
             assertTrue(locked == null || !locked.isShown());
             screen.recreate();
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1100));
             assertTrue(control(screen.get(), "Buka kamera").isShown());
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11));
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(21));
             assertNotNull(control(screen.get(), "00:00"));
             assertTrue(control(screen.get(), "Buka kamera").isShown());
             control(screen.get(), "Buka kamera").performClick();
@@ -62,6 +64,41 @@ public class HuntScreenTest {
         } finally {
             screen.pause().stop().destroy();
         }
+    }
+
+    @Test public void eachPlayerCanSubmitOnlyOnePhoto() {
+        var screen = Robolectric.buildActivity(MainActivity.class).setup();
+        try {
+            MainActivity activity = screen.get();
+            control(activity, "Mulai misi  →").performClick();
+            control(activity, "Mulai mencari").performClick();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10_100));
+            control(activity, "Buka kamera").performClick();
+            acceptCameraFrame(activity, 0xff777777);
+            assertNotNull(control(activity, "Foto tersimpan"));
+            assertNull(control(activity, "Foto ulang"));
+            acceptCameraFrame(activity, 0xff222222);
+            screen.recreate();
+            activity = screen.get();
+            assertNotNull(control(activity, "FOTO 1/2"));
+            assertNull(control(activity, "Foto ulang"));
+            control(activity, "Lanjut ke Pemain 2").performClick();
+            acceptCameraFrame(activity, 0xffcccccc);
+            assertNotNull(control(activity, "FOTO 2/2"));
+            assertNull(control(activity, "Foto ulang"));
+            control(activity, "Lihat hasil").performClick();
+            assertNotNull(control(activity, "HASIL MISI"));
+        } finally {
+            screen.pause().stop().destroy();
+        }
+    }
+
+    private void acceptCameraFrame(MainActivity activity, int color) {
+        Bitmap photo = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+        photo.eraseColor(color);
+        ReflectionHelpers.callInstanceMethod(activity, "savePhoto",
+            ReflectionHelpers.ClassParameter.from(Bitmap.class, photo),
+            ReflectionHelpers.ClassParameter.from(int.class, color));
     }
 
     private TextView control(MainActivity activity, String label) {

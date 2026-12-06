@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/level/background/yard_mid.png" id="10_mid"]
 
 [node name="Main" type="Node2D"]
+physics_interpolation_mode = 2
 script = ExtResource("1_level")
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
@@ -80,6 +81,7 @@ position = Vector2(2380, 640)
 position = Vector2(3650, 640)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
+physics_interpolation_mode = 1
 position = Vector2(220, 640)
 
 [node name="HUD" parent="." instance=ExtResource("8_hud")]

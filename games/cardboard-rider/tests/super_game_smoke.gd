@@ -42,26 +42,45 @@ func _run() -> void:
 
 	var skill: Vector2 = controls.center("skill")
 	touch(skill, 2, true)
-	await create_timer(0.42).timeout
+	await create_timer(0.52).timeout
 	check(controls.wheel_open, "hold opens the six-element wheel")
 	var portal: Vector2 = controls.wheel_point(game.Suit.PORTAL)
 	drag(portal, 2)
 	touch(portal, 2, false)
+	check(controls.wheel_open and game.element == game.Suit.FIRE and not Input.is_action_pressed("element_power"),
+		"releasing the opening finger keeps the menu open")
+	touch(portal, 3, true)
+	touch(portal, 3, false)
 	check(game.element == game.Suit.PORTAL and not controls.wheel_open and not Input.is_action_pressed("element_power"),
-		"radial selection equips Portal without casting")
+		"a separate tap equips Portal without casting")
+
 	var special: Vector2 = controls.center("special")
-	touch(special, 3, true)
-	await create_timer(0.42).timeout
-	check(controls.wheel_open, "hold opens Portal actions")
+	touch(special, 4, true)
+	await create_timer(0.52).timeout
+	touch(special, 4, false)
+	check(controls.wheel_open, "hold and release keeps the Portal actions open")
 	var fox: Vector2 = controls.wheel_point(2)
-	drag(fox, 3)
-	touch(fox, 3, false)
-	check(Input.is_action_pressed("blue_fox"), "radial action sends the original fox input")
+	touch(fox, 5, true)
+	touch(fox, 5, false)
+	check(Input.is_action_pressed("blue_fox") and not controls.wheel_open, "a tap sends the original fox input")
 	for frame in 5:
 		await physics_frame
 	check(not Input.is_action_pressed("blue_fox"), "tap pulse releases after the physics tick")
+	touch(skill, 6, true)
+	await create_timer(0.52).timeout
+	touch(skill, 6, false)
+	touch(skill, 7, true)
+	touch(skill, 7, false)
+	check(not controls.wheel_open and game.element == game.Suit.PORTAL, "a tap outside dismisses the wheel")
 	game.load_game()
 	check(game.element == game.Suit.PORTAL, "selected element persists")
+	check(Engine.max_fps == 60 and Engine.physics_ticks_per_second == 60, "default targets 60 FPS with 60 Hz physics")
+	game.toggle_frame_rate()
+	check(Engine.max_fps == 30 and Engine.physics_ticks_per_second == 60, "battery mode caps rendering at 30 FPS")
+	var settings := ConfigFile.new()
+	settings.load(game.DISPLAY_SETTINGS_PATH)
+	check(settings.get_value("display", "fps", 0) == 30, "frame rate preference persists")
+	game.toggle_frame_rate()
 
 	var layouts := {}
 	for level in range(2, Layout.LEVEL_COUNT + 1):
