@@ -21,6 +21,7 @@ var player: Node
 var hud: Node
 var fingers := {}
 var movement: Array[String] = []
+var stick_origin := Vector2.ZERO
 var stick := Vector2.ZERO
 var skill_time := 0.0
 var wheel_open := false
@@ -51,7 +52,6 @@ func _ready() -> void:
 func center(control: String) -> Vector2:
 	var bottom := get_viewport_rect().size
 	match control:
-		"move": return Vector2(106, bottom.y - 102)
 		"attack": return bottom - Vector2(108, 100)
 		"jump": return bottom - Vector2(212, 73)
 		"skill": return bottom - Vector2(87, 214)
@@ -164,6 +164,13 @@ func _available(control: String) -> bool:
 func _press(finger: int, point: Vector2) -> void:
 	if fingers.has(finger):
 		return
+	if point.x < get_viewport_rect().size.x * 0.5:
+		if "move" not in fingers.values():
+			fingers[finger] = "move"
+			stick_origin = point
+			_update_stick(point)
+		get_viewport().set_input_as_handled()
+		return
 	if wheel_open:
 		get_viewport().set_input_as_handled()
 		if wheel_control not in fingers.values() and "wheel_option" not in fingers.values():
@@ -173,11 +180,6 @@ func _press(finger: int, point: Vector2) -> void:
 			else:
 				fingers[finger] = "wheel_option"
 				queue_redraw()
-		return
-	if "move" not in fingers.values() and point.distance_to(center("move")) <= STICK_RADIUS + 12:
-		fingers[finger] = "move"
-		_update_stick(point)
-		get_viewport().set_input_as_handled()
 		return
 	for control in RADII:
 		if not _available(control) or control in fingers.values():
@@ -232,7 +234,7 @@ func _release(finger: int, point: Vector2, canceled: bool) -> void:
 
 
 func _update_stick(point: Vector2) -> void:
-	stick = (point - center("move")).limit_length(STICK_RADIUS)
+	stick = (point - stick_origin).limit_length(STICK_RADIUS)
 	_update_move_actions()
 	queue_redraw()
 
@@ -305,21 +307,8 @@ func _exit_tree() -> void:
 func _draw() -> void:
 	if not playing:
 		return
-	var origin := center("move")
-	draw_circle(origin, STICK_RADIUS + 2, Color("#140e0b5d"), true, -1.0, true)
-	draw_circle(origin, STICK_RADIUS, Color("#2f261973"), true, -1.0, true)
-	draw_arc(origin, STICK_RADIUS, 0, TAU, 48, Color("#deb98390"), 2, true)
-	for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		if direction.y >= 0 or on_ladder:
-			var tip: Vector2 = origin + direction * 51
-			var side: Vector2 = direction.orthogonal() * 4
-			draw_colored_polygon(PackedVector2Array([tip, tip - direction * 7 + side,
-				tip - direction * 7 - side]), MINT if direction.y != 0 else CREAM)
-	var knob := origin + stick * 0.57
-	draw_circle(knob + Vector2(0, 3), 25, Color("#1b1514a8"), true, -1.0, true)
-	draw_circle(knob, 23, Color("#b88d60d9"), true, -1.0, true)
-	draw_arc(knob, 22, 0, TAU, 28, Color("#fff0c88c"), 2, true)
-
+	if "move" in fingers.values():
+		_draw_stick()
 	if wheel_open:
 		_draw_wheel()
 		return
@@ -339,6 +328,22 @@ func _draw() -> void:
 	if selected_flash > 0:
 		var alpha := selected_flash / 0.4
 		draw_arc(center("skill"), 36.0 + (1.0 - alpha) * 13.0, 0, TAU, 40, Color(MINT, alpha), 3, true)
+
+
+func _draw_stick() -> void:
+	draw_circle(stick_origin, STICK_RADIUS + 2, Color("#140e0b5d"), true, -1.0, true)
+	draw_circle(stick_origin, STICK_RADIUS, Color("#2f261973"), true, -1.0, true)
+	draw_arc(stick_origin, STICK_RADIUS, 0, TAU, 48, Color("#deb98390"), 2, true)
+	for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if direction.y >= 0 or on_ladder:
+			var tip: Vector2 = stick_origin + direction * 51
+			var side: Vector2 = direction.orthogonal() * 4
+			draw_colored_polygon(PackedVector2Array([tip, tip - direction * 7 + side,
+				tip - direction * 7 - side]), MINT if direction.y != 0 else CREAM)
+	var knob := stick_origin + stick * 0.57
+	draw_circle(knob + Vector2(0, 3), 25, Color("#1b1514a8"), true, -1.0, true)
+	draw_circle(knob, 23, Color("#b88d60d9"), true, -1.0, true)
+	draw_arc(knob, 22, 0, TAU, 28, Color("#fff0c88c"), 2, true)
 
 
 func _draw_button(control: String, glyph: String, accent: Color) -> void:
@@ -404,6 +409,8 @@ func _notification(what: int) -> void:
 			_pause()
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		_pause()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and playing:
+		_release_all()
 
 
 func _pause() -> void:

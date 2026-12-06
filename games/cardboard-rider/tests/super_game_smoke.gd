@@ -32,13 +32,32 @@ func _run() -> void:
 	if not is_instance_valid(controls):
 		quit(1)
 		return
-	var move: Vector2 = controls.center("move")
+	var move := Vector2(175, 100)
 	var jump: Vector2 = controls.center("jump")
-	touch(move + Vector2(-42, 0), 0, true)
+	touch(move, 0, true)
+	check(controls.stick_origin == move and not Input.is_action_pressed("move_left")
+		and not Input.is_action_pressed("move_right"), "a touch in the upper left starts a neutral joystick")
+	drag(move + Vector2(-42, 0), 0)
 	touch(jump, 1, true)
 	check(Input.is_action_pressed("move_left") and Input.is_action_pressed("jump"), "move and jump together")
-	touch(move, 0, false)
+	var midpoint: float = root.get_visible_rect().size.x * 0.5
+	var second_origin := Vector2(midpoint - 10, 410)
+	touch(second_origin, 2, true)
+	drag(second_origin + Vector2(42, 0), 2)
+	touch(second_origin, 2, false)
+	check(controls.stick_origin == move and Input.is_action_pressed("move_left"),
+		"a second left touch cannot take over the joystick")
+	touch(move, 0, false, true)
+	check(not Input.is_action_pressed("move_left") and Input.is_action_pressed("jump"),
+		"cancelling the joystick releases movement while jump remains held")
 	touch(jump, 1, false)
+	touch(second_origin, 0, true)
+	drag(second_origin + Vector2(42, 35), 0)
+	check(controls.stick_origin == second_origin and Input.is_action_pressed("move_right")
+		and Input.is_action_pressed("move_down"), "the joystick reanchors and tracks a drag past the midpoint")
+	touch(second_origin + Vector2(42, 35), 0, false)
+	check(controls.stick.is_zero_approx() and not Input.is_action_pressed("move_right")
+		and not Input.is_action_pressed("move_down"), "releasing the joystick stops movement and crouch")
 
 	var skill: Vector2 = controls.center("skill")
 	touch(skill, 2, true)
@@ -49,10 +68,14 @@ func _run() -> void:
 	touch(portal, 2, false)
 	check(controls.wheel_open and game.element == game.Suit.FIRE and not Input.is_action_pressed("element_power"),
 		"releasing the opening finger keeps the menu open")
+	touch(move, 0, true)
+	drag(move + Vector2(42, 0), 0)
 	touch(portal, 3, true)
 	touch(portal, 3, false)
 	check(game.element == game.Suit.PORTAL and not controls.wheel_open and not Input.is_action_pressed("element_power"),
 		"a separate tap equips Portal without casting")
+	check(Input.is_action_pressed("move_right"), "selecting a skill leaves the left joystick active")
+	touch(move, 0, false)
 
 	var special: Vector2 = controls.center("special")
 	touch(special, 4, true)
@@ -94,11 +117,12 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
-func touch(point: Vector2, finger: int, pressed: bool) -> void:
+func touch(point: Vector2, finger: int, pressed: bool, canceled := false) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = finger
 	event.position = point
 	event.pressed = pressed
+	event.canceled = canceled
 	root.push_input(event, true)
 
 

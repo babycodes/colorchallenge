@@ -4,9 +4,9 @@ Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge
 
 ## Cardboard Rider
 
-Mainkan kampanye Cardboard Rider dalam posisi layar mendatar. Arahkan joystick kiri untuk bergerak, menunduk, atau memanjat. Kumpulkan kelima bagian kostum dan gunakan ikon kardus di meja rakit untuk membuka jurus. Aksi yang tersedia ditampilkan di sisi kanan.
+Mainkan kampanye Cardboard Rider dalam posisi layar mendatar. Sentuh di mana saja pada separuh kiri layar dan geser untuk bergerak, menunduk, atau memanjat. Joystick muncul di titik sentuhan dan hilang saat jari dilepas. Kumpulkan kelima bagian kostum dan gunakan ikon kardus di meja rakit untuk membuka jurus. Aksi yang tersedia ditampilkan di sisi kanan.
 
-Tahan lalu lepas ikon jurus untuk membuka menu. Ketuk ikon **Api, Es, Angin, Portal, Naga, atau Cahaya** untuk mengganti elemen. Ketuk singkat ikon jurus untuk memakai elemen aktif. Saat memakai Portal, tahan lalu lepas ikon skill tambahan dan ketuk salah satu pilihan **Menghilang, Void, atau Rubah Api Biru**. Ketuk di luar pilihan untuk menutup menu.
+Tahan lalu lepas ikon jurus untuk membuka menu. Ketuk ikon **Api, Es, Angin, Portal, Naga, atau Cahaya** untuk mengganti elemen. Ketuk singkat ikon jurus untuk memakai elemen aktif. Saat memakai Portal, tahan lalu lepas ikon skill tambahan dan ketuk salah satu pilihan **Menghilang, Void, atau Rubah Api Biru**. Ketuk area kosong di sisi kanan untuk menutup menu.
 
 Menu jeda menyediakan mode **Mulus · 60 FPS** dan **Hemat · 30 FPS**. Pilihan tersimpan di perangkat. Angka ini adalah target tampilan, sementara simulasi permainan berjalan pada 60 Hz di kedua mode.
 
