@@ -8,6 +8,7 @@ signal message_requested(text: String)
 signal checkpoint_activated(position: Vector2)
 
 const Routes := preload("res://scripts/routes.gd")
+const SKILL_ICONS := ["dash", "slam", "shield"]
 const SAVE_PATH := "user://save_kardus.json"
 const STAGE_NAMES := ["Anak biasa", "Pelindung", "Armor dada", "Helm", "Kostum lengkap"]
 const STAGE_THRESHOLDS := [0, 3, 6, 9, 12]
@@ -20,6 +21,7 @@ var hearts := 3
 var max_hearts := 3
 var checkpoint_pos := Vector2(220, 640)
 var level := 1
+var selected_skill := 0
 var level_finished := false
 var spawn_pos := Vector2(220, 640)
 
@@ -35,6 +37,9 @@ func _register_inputs() -> void:
 	_add_action("move_up", [KEY_W, KEY_UP])
 	_add_action("move_down", [KEY_S, KEY_DOWN])
 	_add_action("jump", [KEY_SPACE, KEY_Z])
+	_add_action("attack", [KEY_J])
+	_add_action("skill", [KEY_K])
+	_add_action("ultimate", [KEY_L])
 	_add_action("interact", [KEY_E, KEY_ENTER])
 	_add_action("respawn", [KEY_R])
 	_add_action("restart_run", [KEY_F2])
@@ -151,6 +156,7 @@ func next_level() -> void:
 func save_game() -> void:
 	var data := {
 		"level": level,
+		"skill": selected_skill,
 		"finished": level_finished,
 		"shards": shards,
 		"collected": collected_shards,
@@ -179,6 +185,7 @@ func load_game() -> void:
 		return
 	var data: Dictionary = parsed
 	level = clampi(int(data.get("level", 1)), 1, Routes.MAX_LEVEL)
+	selected_skill = clampi(int(data.get("skill", 0)), 0, SKILL_ICONS.size() - 1)
 	level_finished = data.get("finished", false) == true
 	shards = int(data.get("shards", 0))
 	collected_shards.clear()
@@ -195,6 +202,7 @@ func load_game() -> void:
 
 func restart_run() -> void:
 	level = 1
+	selected_skill = 0
 	shards = 0
 	collected_shards.clear()
 	armor_stage = 0

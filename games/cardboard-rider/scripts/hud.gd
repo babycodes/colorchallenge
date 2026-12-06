@@ -69,7 +69,7 @@ func _build() -> void:
 		hearts_row.add_child(icon)
 		heart_icons.append(icon)
 
-	hint_label = _label("A/D atau ←/→ jalan · Space lompat · W/S tangga · E interaksi · R respawn · F2 ulang", 17)
+	hint_label = _label("A/D jalan · Space lompat · W/S tangga · E rakit · J serang · K skill · L ultimate · R respawn", 17)
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -42
 	hint_label.offset_bottom = -12

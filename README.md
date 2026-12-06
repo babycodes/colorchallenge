@@ -1,10 +1,12 @@
 # Super Game
 
-Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge**, **Segaris**, atau **Cardboard Rider** dari menu pembuka. Versi 2.2 mendukung Android 7.0 atau lebih baru dan memakai ID aplikasi `id.kromaklub`.
+Super Game berisi tiga permainan offline dalam satu APK. Pilih **Color Challenge**, **Segaris**, atau **Cardboard Rider** dari menu pembuka. Versi 2.3 mendukung Android 7.0 atau lebih baru dan memakai ID aplikasi `id.kromaklub`.
 
 ## Cardboard Rider
 
-Mainkan platformer dalam posisi layar mendatar. Tahan panah kiri atau kanan untuk bergerak dan tombol **Lompat** untuk melompat lebih tinggi. Panah atas dan bawah muncul di dekat tangga. Tombol **Rakit** muncul di dekat meja. Menu jeda menyediakan pilihan kembali ke checkpoint atau ke Super Game.
+Mainkan platformer dalam posisi layar mendatar. Joystick kiri menggerakkan pemain dan bisa diarahkan ke atas atau bawah di dekat tangga. Tombol bulat kanan memakai ikon untuk lompat, serang, skill aktif, dan ultimate. Ikon kardus muncul di dekat meja rakit.
+
+Ketuk ikon hijau untuk memakai skill aktif. Tahan ikon itu, geser ke logo **Terjang**, **Hantam**, atau **Tameng**, lalu lepas untuk memasangnya. Lepas di tengah untuk membatalkan. Ultimate menyerang Box Bot di sekitar pemain. Lingkaran di tombol menunjukkan waktu tunggu sebelum aksi bisa dipakai lagi. Pilihan skill tersimpan di perangkat.
 
 Level pertama memakai rute asli. Rute berikutnya memvariasikan celah, peti, posisi checkpoint, dan patroli hingga level 1.000. Level, checkpoint, serpihan, dan tahap kostum tersimpan di perangkat. Setelah keluar lewat pintu, pilih **Lanjut level**.
 

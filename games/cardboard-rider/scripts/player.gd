@@ -1,6 +1,8 @@
 extends CharacterBody2D
 ## Kardus Rider controller: Grounded / Airborne / Climbing states.
 
+const Combat := preload("res://scripts/rider_combat.gd")
+
 enum State { GROUNDED, AIRBORNE, CLIMBING }
 
 const GRAVITY := 1500.0
@@ -65,10 +67,12 @@ var hurt_timer := 0.0
 var unlock_timer := 0.0
 var ladder_contacts: Array[Area2D] = []
 var current_stage := -1
+var combat := Combat.new()
 
 
 func _ready() -> void:
 	add_to_group("player")
+	add_child(combat)
 	Game.stage_changed.connect(_on_stage_changed)
 	current_stage = Game.armor_stage
 	sprite.sprite_frames = _build_frames(current_stage)
@@ -123,6 +127,7 @@ func play_unlock() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	combat.tick(delta)
 	invulnerable = maxf(0.0, invulnerable - delta)
 	hurt_timer = maxf(0.0, hurt_timer - delta)
 	unlock_timer = maxf(0.0, unlock_timer - delta)
@@ -149,6 +154,13 @@ func _physics_process(delta: float) -> void:
 		_update_animation()
 		return
 
+	if Input.is_action_just_pressed("attack"):
+		combat.use("attack")
+	if Input.is_action_just_pressed("skill"):
+		combat.use(Game.SKILL_ICONS[Game.selected_skill])
+	if Input.is_action_just_pressed("ultimate"):
+		combat.use("ultimate")
+
 	if state == State.CLIMBING:
 		_climb(delta)
 		return
@@ -160,6 +172,10 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, input_x * RUN_SPEED, 2600.0 * delta)
 	if is_zero_approx(input_x):
 		velocity.x = move_toward(velocity.x, 0.0, 3000.0 * delta)
+
+	if combat.dash_left > 0.0:
+		velocity.x = combat.dash_direction * 590.0
+		combat.dash_hit()
 
 	# Enter ladders with up/down while touching one.
 	if not ladder_contacts.is_empty() and (Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down")):
@@ -181,6 +197,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if is_on_floor():
+		combat.land()
 		if was_airborne:
 			land_timer = 0.18
 			if absf(velocity.x) < RUN_SPEED * 0.8:
@@ -266,7 +283,7 @@ func _blink() -> void:
 
 
 func take_damage(source_position: Vector2) -> void:
-	if invulnerable > 0.0 or unlock_timer > 0.0 or Game.level_finished:
+	if invulnerable > 0.0 or unlock_timer > 0.0 or Game.level_finished or combat.block_hit():
 		return
 	var remaining := Game.damage_player(1)
 	invulnerable = 1.2
@@ -281,6 +298,7 @@ func take_damage(source_position: Vector2) -> void:
 
 
 func respawn(reset_hearts: bool) -> void:
+	combat.reset_motion()
 	global_position = Game.checkpoint_pos
 	velocity = Vector2.ZERO
 	state = State.GROUNDED

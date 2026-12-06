@@ -69,12 +69,18 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 		body.take_damage(global_position)
 
 
+func hit_by_attack() -> void:
+	_defeat(null)
+
+
 func _defeat(player: Node2D) -> void:
+	if defeated:
+		return
 	defeated = true
 	set_physics_process(false)
 	velocity = Vector2.ZERO
 	Sfx.play("hit", -4.0)
-	if player.has_method("bounce"):
+	if is_instance_valid(player) and player.has_method("bounce"):
 		player.bounce()
 	Game.message_requested.emit("Box Bot terlipat!")
 	var tween := create_tween()
